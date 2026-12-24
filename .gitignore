@@ -1,0 +1,29 @@
+# 依赖与构建产物
+node_modules/
+dist/
+out/
+coverage/
+*.tsbuildinfo
+
+# 日志与临时文件
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# 本地环境与凭据
+.env
+.env.*
+!.env.example
+*.key
+
+# 备份与本地缓存
+*.bak
+*.bak_*
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+runtime/
+.tmp/
+tmp/
