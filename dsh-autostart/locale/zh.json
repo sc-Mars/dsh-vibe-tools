@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "开机自启",
+    "description": "在「设置 - 通用」里用一个开关控制登录 Windows 后是否自动打开 DeepSeek Harness。"
+  }
+}
