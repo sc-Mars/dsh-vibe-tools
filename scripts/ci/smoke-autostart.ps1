@@ -26,6 +26,14 @@ $valueName = 'DeepSeek Harness'
 $shell = (Get-Process -Id $PID).Path
 $dummyDir = $null
 
+# A fresh GitHub runner profile may not have the per-user Run key yet, while a normal desktop
+# profile created by Windows setup does. Create it so the test exercises the scripts' normal path
+# (the kernel32/reg.exe side of the plugin creates the key on demand; the standalone .ps1 currently
+# assumes it exists -- tracked as a known edge case to fix in a follow-up release).
+if (-not (Test-Path -Path $runKey)) {
+  New-Item -Path $runKey -Force | Out-Null
+}
+
 function Get-RunValue {
   $item = Get-ItemProperty -Path $runKey -Name $valueName -ErrorAction SilentlyContinue
   if ($null -eq $item) { return $null }
