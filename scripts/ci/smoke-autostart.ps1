@@ -78,3 +78,7 @@ try {
     Remove-Item -LiteralPath $dummyDir -Recurse -Force -ErrorAction SilentlyContinue
   }
 }
+
+# Step 3 (missing -ExePath) is expected to exit 1, which leaves $LASTEXITCODE = 1 in this process.
+# Return 0 explicitly for a passing run; an unhandled throw above still fails the step.
+exit 0
