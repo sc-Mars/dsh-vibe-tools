@@ -2,7 +2,7 @@
 
 DeepSeek Harness（DSH）插件与小工具集合。每个子目录都是一个可以单独安装的 DSH 插件（bundle）。
 
-> 已上线：开机自启 v0.1.1；其余三个整理中，逐项补齐后发布。
+> 已上线：开机自启 v0.1.1、经理模式 v0.1.0；费用统计、AI 静默审查整理中。
 
 ## 工具一览
 
@@ -10,7 +10,7 @@ DeepSeek Harness（DSH）插件与小工具集合。每个子目录都是一个�
 | --- | --- | --- | --- |
 | 开机自启 | [`dsh-autostart/`](dsh-autostart/) | 已发布 v0.1.1 | 在「设置 → 通用」里放一个开关：登录 Windows 后自动打开 DeepSeek Harness |
 | 费用统计 | [`dsh-cost-panel/`](dsh-cost-panel/) | 整理中 | 按 API 渠道统计 token 用量、按 DeepSeek 峰谷价估算费用；会话右上角实时显示花费 |
-| 经理模式 | [`dsh-manager-preset/`](dsh-manager-preset/) | 整理中 | 新增「经理模式」智能体预设：主智能体只拆解、委派、验收与汇总，由子智能体动手执行 |
+| 经理模式 | [`dsh-manager-preset/`](dsh-manager-preset/) | 已发布 v0.1.0 | 新增「经理模式」智能体预设：主智能体只拆解、委派、验收与汇总，由子智能体动手执行 |
 | AI 静默审查 | [`dsh-auto-review-unattended/`](dsh-auto-review-unattended/) | 整理中 | 无人值守版 AI 工具审查：不弹人工审批窗，白名单 / 硬拒 / 审计可配 |
 
 ## 目录约定
@@ -25,8 +25,8 @@ DeepSeek Harness（DSH）插件与小工具集合。每个子目录都是一个�
 
 ## 最近更新
 
+- 2026-12-25：经理模式 v0.1.0 开源首版发布（dsh-manager-preset），index.json 同步收录。
 - 2026-12-25：CI 校验兼容预设类插件（`cordis.patch.yml` 可引用多个上游组件）；明确单插件发版可更新 README 对应条目与 index.json。
 - 2026-12-25：README 新增「最近更新」栏与 CI 同步校验，工具表补上「状态 / 版本」列（开机自启 v0.1.1 已发布）。
 - 2026-12-25：开机自启 v0.1.1 发布（修复缺 HKCU Run 键时无法写入启动项），index.json 同步收录。
 - 2026-12-25：新增 plugin-ci 工作流与仓库自检脚本（插件契约、脱敏、index.json 与 tag 对齐、Windows 冒烟）。
-- 2026-12-25：根 index.json 上线，收录开机自启 0.1.0；DSH「插件 → 发现」可用本仓库地址作索引源。
