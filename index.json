@@ -56,6 +56,45 @@
           }
         }
       ]
+    },
+    {
+      "name": "dsh-manager-preset",
+      "title": {
+        "en": "Manager preset",
+        "zh": "经理模式"
+      },
+      "description": {
+        "en": "An agent preset where the main agent only decomposes, delegates, reviews and summarizes, while subagents do the work in a non-manager preset.",
+        "zh": "「经理模式」智能体预设：主智能体只拆解、委派、验收与汇总，子智能体按任务选择非经理模式执行。"
+      },
+      "author": "sc-Mars",
+      "homepage": "https://github.com/sc-Mars/dsh-vibe-tools",
+      "repository": {
+        "url": "https://github.com/sc-Mars/dsh-vibe-tools",
+        "directory": "dsh-manager-preset"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9Ik1hbmFnZXIgcHJlc2V0Ij4KICA8dGl0bGU+TWFuYWdlciBwcmVzZXQ8L3RpdGxlPgogIDxyZWN0IHg9IjQiIHk9IjQiIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgcng9IjE0IiBmaWxsPSIjMmY2ZjhmIi8+CiAgPHJlY3QgeD0iMjUiIHk9IjExIiB3aWR0aD0iMTQiIGhlaWdodD0iMTAiIHJ4PSIzLjUiIGZpbGw9IiMxZDRlNjMiLz4KICA8cmVjdCB4PSIxNyIgeT0iMTYiIHdpZHRoPSIzMCIgaGVpZ2h0PSIzNyIgcng9IjQuNSIgZmlsbD0iI2ZmZmZmZiIvPgogIDxwYXRoIGQ9Ik0yMi41IDI5bDIuNSAyLjUgNC41LTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJmNmY4ZiIgc3Ryb2tlLXdpZHRoPSIyLjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0zMy41IDI5aDguNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOWZiNmM2IiBzdHJva2Utd2lkdGg9IjIuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHBhdGggZD0iTTIyLjUgMzhsMi41IDIuNSA0LjUtNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMmY2ZjhmIiBzdHJva2Utd2lkdGg9IjIuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTTMzLjUgMzhoOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM5ZmI2YzYiIHN0cm9rZS13aWR0aD0iMi44IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNMjIuNSA0N2wyLjUgMi41IDQuNS01IiBmaWxsPSJub25lIiBzdHJva2U9IiMyZjZmOGYiIHN0cm9rZS13aWR0aD0iMi44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8cGF0aCBkPSJNMzMuNSA0N2g2LjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzlmYjZjNiIgc3Ryb2tlLXdpZHRoPSIyLjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4=",
+      "metadata": {
+        "keywords": [
+          "dsh",
+          "dsh-plugin",
+          "manager",
+          "preset",
+          "subagent"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798193532,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/sc-Mars/dsh-vibe-tools",
+            "commit": "be87225291ba170e05e90c5fbd6a6f968c4f4667",
+            "path": "dsh-manager-preset"
+          }
+        }
+      ]
     }
   ]
 }
