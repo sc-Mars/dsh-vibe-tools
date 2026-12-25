@@ -63,6 +63,11 @@ if ([string]::IsNullOrWhiteSpace($exe)) {
     exit 1
 }
 
+# 全新或精简的 Windows 用户配置里可能还没有 Run 键，先确保键存在再写值。
+if (-not (Test-Path -LiteralPath $key)) {
+    New-Item -Path $key -Force | Out-Null
+}
+
 Set-ItemProperty -Path $key -Name $name -Value ('"' + $exe + '"') -Type String
 
 $written = (Get-ItemProperty -Path $key -Name $name).$name

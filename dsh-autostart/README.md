@@ -1,6 +1,6 @@
 # dsh-autostart — 开机自启
 
-当前版本：**0.1.0**
+当前版本：**0.1.1**
 
 为 DeepSeek Harness（DSH）Windows 桌面版提供「登录后自动启动」开关：在「设置 → 通用」里增加一行「开机自启」，打开后登录 Windows 即自动启动 DSH，关闭则取消。
 

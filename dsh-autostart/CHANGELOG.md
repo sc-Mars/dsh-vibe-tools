@@ -1,5 +1,10 @@
 # CHANGELOG — dsh-autostart
 
+## 0.1.1 — 2026-12-25
+
+- 修复 `scripts/enable-autostart.ps1` 在全新或精简的 Windows 用户配置下的报错：当前用户注册表里还没有 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 键时，先建键再写入启动项（原来直接 `Set-ItemProperty` 会以 “Cannot find path” 退出）。
+- CI：去掉 Windows 冒烟测试里“先替脚本建好 Run 键”的临时绕过，改为直接回归缺键场景；缺键的 `-ExePath` 失败分支仍保持退出码 1 且不写注册表。
+
 ## 0.1.0 — 2026-12-24（开源首版）
 
 - 包名由内部私有名称统一为公开包名 `dsh-autostart`，去掉私有标记，版本定稿为 `0.1.0`。
