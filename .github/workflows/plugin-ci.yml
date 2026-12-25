@@ -3,7 +3,6 @@ name: plugin-ci
 on:
   push:
     branches: [main]
-    tags: ['dsh-*-v*']
   pull_request:
   workflow_dispatch:
 

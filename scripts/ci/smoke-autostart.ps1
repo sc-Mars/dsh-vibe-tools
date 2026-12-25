@@ -1,6 +1,7 @@
 # Smoke test for dsh-autostart scripts on an ephemeral CI runner.
-# Covers: enable with valid -ExePath writes quoted registry value; disable removes it;
-# enable with a missing -ExePath exits 1 and leaves the registry untouched.
+# Covers: enable on a fresh profile without the HKCU Run key creates the key and writes the quoted
+# registry value; disable removes the value; enable with a missing -ExePath exits 1 and leaves the
+# registry untouched (still on a profile without the Run key if the runner has none).
 # ASCII-only messages on purpose (works in both Windows PowerShell 5.1 and PowerShell 7).
 $ErrorActionPreference = 'Stop'
 
@@ -25,14 +26,6 @@ $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $valueName = 'DeepSeek Harness'
 $shell = (Get-Process -Id $PID).Path
 $dummyDir = $null
-
-# A fresh GitHub runner profile may not have the per-user Run key yet, while a normal desktop
-# profile created by Windows setup does. Create it so the test exercises the scripts' normal path
-# (the kernel32/reg.exe side of the plugin creates the key on demand; the standalone .ps1 currently
-# assumes it exists -- tracked as a known edge case to fix in a follow-up release).
-if (-not (Test-Path -Path $runKey)) {
-  New-Item -Path $runKey -Force | Out-Null
-}
 
 function Get-RunValue {
   $item = Get-ItemProperty -Path $runKey -Name $valueName -ErrorAction SilentlyContinue

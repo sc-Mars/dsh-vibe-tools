@@ -26,6 +26,6 @@ DeepSeek Harness（DSH）插件与小工具集合。在本仓库动手前先读�
 ## 发布前检查
 
 - 提交前跑仓库自检：`node scripts/ci/check-plugins.mjs`（零依赖，Node ≥ 18；覆盖全部插件的清单/包名/脱敏/版本/语法、根 `index.json` 与提交/tag/图标对齐；本机有 PowerShell 时一并解析 .ps1）。`--root <路径>` 可指向任意克隆。
-- CI：`.github/workflows/plugin-ci.yml` 在 push 到 `main`、发版 tag（`dsh-*-v*`）与 PR 时运行同一脚本 + 脚本自测，并在 Windows runner 上冒烟开机自启脚本（注册表写读删，仅 `CI=true` 时运行）。CI 在推送后报警，不是拦截；红了先修再推。
+- CI：`.github/workflows/plugin-ci.yml` 在 push 到 `main` 与 PR 时运行同一脚本 + 脚本自测，并在 Windows runner 上冒烟开机自启脚本（注册表写读删，仅 `CI=true` 时运行）。CI 在推送后报警，不是拦截；红了先修再推。发版时先把“代码 + 版本 + tag”和“`index.json`”准备好再一次 push，避免中间提交被校验判为未登记版本（tag 对齐由本工作流 `fetch-depth: 0` 在 `main` 上校验，不单独用 tag 触发）。
 - `node --check` 通过每个 JS/MJS/CJS 入口；`package.json` 可解析，`name` 与 `cordis.patch.yml` 的引用一致。
 - 不含个人绝对路径或内部信息；`git status` 只包含自己那个子目录的变更；不 amend、不 force push。
