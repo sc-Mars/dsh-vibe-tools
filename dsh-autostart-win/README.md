@@ -9,23 +9,44 @@
 - **仅支持 Windows**（Windows 10 / 11，64 位桌面环境）。
 - 适用于 DSH 桌面版（Electron 桌面壳管理的 `desktop` profile，带 Web 设置页）；不支持 macOS / Linux，也不适用于无桌面壳的命令行 profile。
 
-## 安装方式
+## 安装方式（三种任选其一）
 
-### 方式一：插件市场索引源（推荐）
+> 挑选建议：只想最快装上或网络不稳时，优先用方式一（npm）；不想加索引源、只想粘一个地址直装，选方式二；想先在「发现」页浏览、以后在 DSH 里点更新，选方式三。三种方式装完都在「设置 → 通用 → 开机自启」里使用。
+
+### 方式一：npm 安装（推荐，网络不稳优先用）
+
+1. 打开 DSH 的「插件」页，点「添加插件」。
+2. 复制下面包名粘贴进去并安装（想固定版本可写 `dsh-autostart-win@0.2.0`）：
+
+```text
+dsh-autostart-win
+```
+
+3. 装好后到「设置 → 通用 → 开机自启」打开开关（默认关闭）。
+
+### 方式二：GitHub 子目录地址（复制粘贴即从 GitHub 下载）
+
+在 DSH 的「插件」页点「添加插件」，复制下面完整地址粘贴即可，DSH 会直接从 GitHub 下载：
+
+```text
+github:sc-Mars/dsh-vibe-tools#path:/dsh-autostart-win
+```
+
+> 默认取 `main` 分支最新提交；需要固定版本时可用 `github:sc-Mars/dsh-vibe-tools#<40位commit>&path:/dsh-autostart-win`。这种方式依赖能访问 GitHub，网络不稳时优先用方式一（npm）。
+
+### 方式三：插件市场索引源（一次添加，之后在「发现」页浏览安装）
 
 1. 打开 DSH 的「插件 → 发现」。
-2. 点击「添加索引源」，填入公开仓库地址：
+2. 点击「添加索引源」，复制下面地址粘贴进去（「索引文件路径」「Git 引用」留空）：
 
-   ```
-   https://github.com/sc-Mars/dsh-vibe-tools
-   ```
+```text
+https://github.com/sc-Mars/dsh-vibe-tools
+```
 
-   「索引文件路径」「Git 引用」留空即可。
-3. 在「发现」页搜索「开机自启」或 `dsh-autostart-win`（版本 `0.2.0`），点击安装。
-4. 若刚发布还搜不到，可稍等片刻后刷新「发现」页（索引缓存约 10 分钟）。
-5. 也可以不走索引：在「插件」页直接添加 GitHub 子目录地址 `github:sc-Mars/dsh-vibe-tools#path:/dsh-autostart-win`（或固定提交 `github:sc-Mars/dsh-vibe-tools#<40位commit>&path:/dsh-autostart-win`）。
+3. 在「发现」页搜索「开机自启」或 `dsh-autostart-win`（当前版本 `0.2.0`），点击安装。
+4. 刚发布如果搜不到，可稍等约 10 分钟后刷新「发现」页（索引缓存约 10 分钟）；从 Git 来源安装的副本可在 DSH 里原地「更新」。
 
-### 方式二：本地 link（备选 / 开发调试）
+### 方式四：本地 link（开发调试）
 
 先克隆公开仓库：
 
