@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "title": {
+    "en": "dsh-vibe-tools",
+    "zh": "dsh-vibe-tools"
+  },
+  "description": {
+    "en": "DSH plugins and small tools: each subdirectory is a standalone installable bundle.",
+    "zh": "DSH 插件与小工具集合：每个子目录都是一个可独立安装的插件。"
+  },
+  "plugins": [
+    {
+      "name": "dsh-autostart",
+      "title": {
+        "en": "Start on sign-in",
+        "zh": "开机自启"
+      },
+      "description": {
+        "en": "Opens DeepSeek Harness automatically after you sign in to Windows, from one General settings row.",
+        "zh": "在「设置 - 通用」里用一个开关控制登录 Windows 后是否自动打开 DeepSeek Harness。"
+      },
+      "author": "sc-Mars",
+      "homepage": "https://github.com/sc-Mars/dsh-vibe-tools",
+      "repository": {
+        "url": "https://github.com/sc-Mars/dsh-vibe-tools",
+        "directory": "dsh-autostart"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlN0YXJ0IG9uIHNpZ24taW4iPgogIDxyZWN0IHg9IjQiIHk9IjQiIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgcng9IjE0IiBmaWxsPSIjMjQ3YmJmIi8+CiAgPHBhdGggZD0iTTMyIDE1djE3IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBmaWxsPSJub25lIi8+CiAgPHBhdGggZD0iTTIwLjUgMjQuNWExNiAxNiAwIDEgMCAyMyAwIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBmaWxsPSJub25lIi8+Cjwvc3ZnPgo=",
+      "metadata": {
+        "keywords": [
+          "dsh",
+          "dsh-plugin",
+          "autostart",
+          "windows"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798103957,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/sc-Mars/dsh-vibe-tools",
+            "commit": "664fcae6042bd135f366520976e8540ab9ceda12",
+            "path": "dsh-autostart"
+          }
+        }
+      ]
+    }
+  ]
+}
