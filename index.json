@@ -10,7 +10,7 @@
   },
   "plugins": [
     {
-      "name": "dsh-autostart",
+      "name": "dsh-autostart-win",
       "title": {
         "en": "Start on sign-in",
         "zh": "开机自启"
@@ -23,7 +23,7 @@
       "homepage": "https://github.com/sc-Mars/dsh-vibe-tools",
       "repository": {
         "url": "https://github.com/sc-Mars/dsh-vibe-tools",
-        "directory": "dsh-autostart"
+        "directory": "dsh-autostart-win"
       },
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlN0YXJ0IG9uIHNpZ24taW4iPgogIDxyZWN0IHg9IjQiIHk9IjQiIHdpZHRoPSI1NiIgaGVpZ2h0PSI1NiIgcng9IjE0IiBmaWxsPSIjMjQ3YmJmIi8+CiAgPHBhdGggZD0iTTMyIDE1djE3IiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBmaWxsPSJub25lIi8+CiAgPHBhdGggZD0iTTIwLjUgMjQuNWExNiAxNiAwIDEgMCAyMyAwIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBmaWxsPSJub25lIi8+Cjwvc3ZnPgo=",
       "metadata": {
@@ -36,23 +36,13 @@
       },
       "versions": [
         {
-          "version": "0.1.1",
-          "publishTimestamp": 1798182365,
+          "version": "0.2.0",
+          "publishTimestamp": 1798194066,
           "source": {
             "type": "git",
             "url": "https://github.com/sc-Mars/dsh-vibe-tools",
-            "commit": "040023cee02475bd6beccaf83c3b18d716551f23",
-            "path": "dsh-autostart"
-          }
-        },
-        {
-          "version": "0.1.0",
-          "publishTimestamp": 1798103957,
-          "source": {
-            "type": "git",
-            "url": "https://github.com/sc-Mars/dsh-vibe-tools",
-            "commit": "664fcae6042bd135f366520976e8540ab9ceda12",
-            "path": "dsh-autostart"
+            "commit": "a7c5cdfe98303fae546f02139445cd9268cb5cf8",
+            "path": "dsh-autostart-win"
           }
         }
       ]
