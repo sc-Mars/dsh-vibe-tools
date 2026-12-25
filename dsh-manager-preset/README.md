@@ -109,4 +109,4 @@ plugin_manager install_bundle  target = "link:<本地克隆路径>/dsh-manager-p
 
 ## 许可
 
-[MIT](LICENSE)
+[MIT](../LICENSE)

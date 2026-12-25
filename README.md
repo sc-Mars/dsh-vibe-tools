@@ -25,8 +25,8 @@ DeepSeek Harness（DSH）插件与小工具集合。每个子目录都是一个�
 
 ## 最近更新
 
+- 2026-12-25：经理模式 README 许可链接改指仓库根 LICENSE，package.json 补文件尾换行。
 - 2026-12-25：开机自启统一更名为 dsh-autostart-win（v0.2.0），目录、包名、索引与 CI 同步更新；旧名 0.1.x 退出索引。
 - 2026-12-25：经理模式 v0.1.0 开源首版发布（dsh-manager-preset），index.json 同步收录。
 - 2026-12-25：CI 校验兼容预设类插件（`cordis.patch.yml` 可引用多个上游组件）；明确单插件发版可更新 README 对应条目与 index.json。
 - 2026-12-25：README 新增「最近更新」栏与 CI 同步校验，工具表补上「状态 / 版本」列（开机自启 v0.1.1 已发布）。
-- 2026-12-25：开机自启 v0.1.1 发布（修复缺 HKCU Run 键时无法写入启动项），index.json 同步收录。
