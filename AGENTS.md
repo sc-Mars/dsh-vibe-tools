@@ -16,7 +16,8 @@ DeepSeek Harness（DSH）插件与小工具集合。在本仓库动手前先读�
 2. 端到端验证通过后提交：升 `package.json` 的 `version`，在 `CHANGELOG.md` 补对应条目。
 3. commit（`feat(<plugin>): …` / `fix(<plugin>): …`）→ 打带插件名的 tag：`<plugin>-v<version>`（如 `dsh-autostart-v0.1.0`）→ `git push origin main --tags`。
 4. 更新根 `index.json`：写入该版本的 `version`、`publishTimestamp`（整数 Unix 秒）、`source.commit`（= 该版本代码所在 commit 的 40 位小写 SHA）、`source.path`（= 子目录名）→ 再 commit + push。
-5. 插件市场索引缓存约 10 分钟，刷新「插件 → 发现」即可；只有从 Git 提交安装的副本支持原地「更新」。
+5. **每次 push 前同步改根 `README.md`**：至少在末尾「最近更新」栏加一条（`- YYYY-MM-DD：一句话`，从新到旧，最多保留 5 条）；发版或插件状态变化时，同步改「工具一览」的「状态 / 版本」列与顶部状态句。
+6. 插件市场索引缓存约 10 分钟，刷新「插件 → 发现」即可；只有从 Git 提交安装的副本支持原地「更新」。
 
 ## 版本
 
@@ -25,7 +26,7 @@ DeepSeek Harness（DSH）插件与小工具集合。在本仓库动手前先读�
 
 ## 发布前检查
 
-- 提交前跑仓库自检：`node scripts/ci/check-plugins.mjs`（零依赖，Node ≥ 18；覆盖全部插件的清单/包名/脱敏/版本/语法、根 `index.json` 与提交/tag/图标对齐；本机有 PowerShell 时一并解析 .ps1）。`--root <路径>` 可指向任意克隆。
-- CI：`.github/workflows/plugin-ci.yml` 在 push 到 `main` 与 PR 时运行同一脚本 + 脚本自测，并在 Windows runner 上冒烟开机自启脚本（注册表写读删，仅 `CI=true` 时运行）。CI 在推送后报警，不是拦截；红了先修再推。发版时先把“代码 + 版本 + tag”和“`index.json`”准备好再一次 push，避免中间提交被校验判为未登记版本（tag 对齐由本工作流 `fetch-depth: 0` 在 `main` 上校验，不单独用 tag 触发）。
+- 提交前跑仓库自检：`node scripts/ci/check-plugins.mjs`（零依赖，Node ≥ 18；覆盖全部插件的清单/包名/脱敏/版本/语法、根 `index.json` 与提交/tag/图标对齐；本机有 PowerShell 时一并解析 .ps1）。`--root <路径>` 可指向任意克隆。另跑 `node scripts/ci/check-readme-sync.mjs` 校验 README「最近更新」格式与工具表版本（本地可加 `--before <旧提交> --after <新提交>` 预演推送校验）。
+- CI：`.github/workflows/plugin-ci.yml` 在 push 到 `main` 与 PR 时运行同一脚本 + 脚本自测 + README 同步校验（push 时若本次推送没改 README「最近更新」栏会红），并在 Windows runner 上冒烟开机自启脚本（注册表写读删，仅 `CI=true` 时运行）。CI 在推送后报警，不是拦截；红了先修再推。发版时先把“代码 + 版本 + tag”和“`index.json`”准备好再一次 push，避免中间提交被校验判为未登记版本（tag 对齐由本工作流 `fetch-depth: 0` 在 `main` 上校验，不单独用 tag 触发）。
 - `node --check` 通过每个 JS/MJS/CJS 入口；`package.json` 可解析，`name` 与 `cordis.patch.yml` 的引用一致。
 - 不含个人绝对路径或内部信息；`git status` 只包含自己那个子目录的变更；不 amend、不 force push。

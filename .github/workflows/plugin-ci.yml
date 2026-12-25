@@ -28,9 +28,14 @@ jobs:
         with:
           node-version: '24'
       - name: 自检脚本单测
-        run: node --test scripts/ci/check-plugins.test.mjs
+        run: node --test scripts/ci/check-plugins.test.mjs scripts/ci/check-readme-sync.test.mjs
       - name: 校验插件与索引
         run: node scripts/ci/check-plugins.mjs
+      - name: 校验 README 同步（每次推送必改「最近更新」）
+        env:
+          BEFORE_SHA: ${{ github.event_name == 'push' && github.event.before || '' }}
+          AFTER_SHA: ${{ github.sha }}
+        run: node scripts/ci/check-readme-sync.mjs --before "$BEFORE_SHA" --after "$AFTER_SHA"
 
   windows-smoke:
     name: 开机自启脚本冒烟（Windows）
