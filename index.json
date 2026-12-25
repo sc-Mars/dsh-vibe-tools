@@ -36,6 +36,16 @@
       },
       "versions": [
         {
+          "version": "0.1.1",
+          "publishTimestamp": 1798182365,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/sc-Mars/dsh-vibe-tools",
+            "commit": "040023cee02475bd6beccaf83c3b18d716551f23",
+            "path": "dsh-autostart"
+          }
+        },
+        {
           "version": "0.1.0",
           "publishTimestamp": 1798103957,
           "source": {
