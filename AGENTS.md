@@ -4,7 +4,7 @@ DeepSeek Harness（DSH）插件与小工具集合。在本仓库动手前先读�
 
 ## 仓库约定
 
-- 一个子目录 = 一个插件 = 一个 bundle；**子目录名 = 包名 = 插件名**：全小写、短横线、`dsh-` 前缀（如 `dsh-autostart`）。
+- 一个子目录 = 一个插件 = 一个 bundle；**子目录名 = 包名 = 插件名**：全小写、短横线、`dsh-` 前缀（如 `dsh-autostart-win`）。
 - 子目录根就是 bundle 根（`package.json` 含 `dsh.bundle.patch`），不要再套 `bundle/` 子层；保持平铺，不设分组目录。
 - 根目录文件（`README.md`、`LICENSE`、`.gitignore`、`.gitattributes`、`index.json`、`AGENTS.md`）以及 `scripts/ci/`（仓库自检）、`.github/workflows/`（CI）由维护者统一维护；执行单个插件任务时只改自己的子目录。**例外**：单插件发版的执行 agent 可在任务写域明确包含时，更新根 `README.md` 的「最近更新」/本插件在工具表的那一行，以及 `index.json` 中本插件的条目（不改其他插件，不改模板/脚本/工作流）。
 - 不要把 `node_modules/`、日志、`runtime/`、`*.bak*` 提交进来；公开文件里不要出现个人绝对路径、内部项目名或内部任务编号。
@@ -14,7 +14,7 @@ DeepSeek Harness（DSH）插件与小工具集合。在本仓库动手前先读�
 
 1. 直接在本仓库对应子目录开发；本机用 `plugin_manager install_bundle` 的 `link:<本地克隆路径>/<plugin>` 加载调试（开发前先卸载旧副本）。
 2. 端到端验证通过后提交：升 `package.json` 的 `version`，在 `CHANGELOG.md` 补对应条目。
-3. commit（`feat(<plugin>): …` / `fix(<plugin>): …`）→ 打带插件名的 tag：`<plugin>-v<version>`（如 `dsh-autostart-v0.1.0`）→ `git push origin main --tags`。
+3. commit（`feat(<plugin>): …` / `fix(<plugin>): …`）→ 打带插件名的 tag：`<plugin>-v<version>`（如 `dsh-autostart-win-v0.2.0`）→ `git push origin main --tags`。
 4. 更新根 `index.json`：写入该版本的 `version`、`publishTimestamp`（整数 Unix 秒）、`source.commit`（= 该版本代码所在 commit 的 40 位小写 SHA）、`source.path`（= 子目录名）→ 再 commit + push。
 5. **每次 push 前同步改根 `README.md`**：至少在末尾「最近更新」栏加一条（`- YYYY-MM-DD：一句话`，从新到旧，最多保留 5 条）；发版或插件状态变化时，同步改「工具一览」的「状态 / 版本」列与顶部状态句。
 6. 插件市场索引缓存约 10 分钟，刷新「插件 → 发现」即可；只有从 Git 提交安装的副本支持原地「更新」。

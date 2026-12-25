@@ -113,9 +113,9 @@ test('globToRegExp 匹配 files / exports 的常见写法', () => {
 });
 
 test('patchNamesMatchPackage 接受单插件补丁、预设类补丁，拒绝未引用自身包名的补丁', () => {
-  const single = "- insert:\n    - id: dsh-autostart\n      name: 'dsh-autostart'\n";
+  const single = "- insert:\n    - id: dsh-autostart-win\n      name: 'dsh-autostart-win'\n";
   assert.equal(collectPatchNames(single).length, 1);
-  assert.equal(patchNamesMatchPackage(single, 'dsh-autostart').ok, true);
+  assert.equal(patchNamesMatchPackage(single, 'dsh-autostart-win').ok, true);
 
   const preset = [
     '- insert:',

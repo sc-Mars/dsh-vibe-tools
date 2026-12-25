@@ -1,6 +1,6 @@
-# dsh-autostart — 开机自启
+# dsh-autostart-win — 开机自启
 
-当前版本：**0.1.1**
+当前版本：**0.2.0**
 
 为 DeepSeek Harness（DSH）Windows 桌面版提供「登录后自动启动」开关：在「设置 → 通用」里增加一行「开机自启」，打开后登录 Windows 即自动启动 DSH，关闭则取消。
 
@@ -21,8 +21,9 @@
    ```
 
    「索引文件路径」「Git 引用」留空即可。
-3. 在「发现」页搜索「开机自启」或 `dsh-autostart`（版本 `0.1.0`），点击安装。
+3. 在「发现」页搜索「开机自启」或 `dsh-autostart-win`（版本 `0.2.0`），点击安装。
 4. 若刚发布还搜不到，可稍等片刻后刷新「发现」页（索引缓存约 10 分钟）。
+5. 也可以不走索引：在「插件」页直接添加 GitHub 子目录地址 `github:sc-Mars/dsh-vibe-tools#path:/dsh-autostart-win`（或固定提交 `github:sc-Mars/dsh-vibe-tools#<40位commit>&path:/dsh-autostart-win`）。
 
 ### 方式二：本地 link（备选 / 开发调试）
 
@@ -35,7 +36,7 @@ git clone https://github.com/sc-Mars/dsh-vibe-tools.git
 再通过 DSH 自带的 `plugin_manager` 工具以 link 方式安装（`<本地克隆路径>` 换成你机器上的实际目录，不要在 profile 目录里手工运行 pnpm）：
 
 ```
-plugin_manager install_bundle  target = "link:<本地克隆路径>/dsh-autostart"
+plugin_manager install_bundle  target = "link:<本地克隆路径>/dsh-autostart-win"
 ```
 
 注意：本地 link 方式下，Node 需要从插件目录向上找到依赖 `@deepseek-ai/schemastery`；仓库不提交 `node_modules/`，本地调试前请先在插件目录安装好依赖（如 `pnpm install --prod` 或使用包管理器构建后的产物）。切换 link 路径前先卸载旧副本。修改 `client.js` 可即时热更新，`index.js` 改动需重启 DSH 生效。
@@ -69,7 +70,7 @@ plugin_manager install_bundle  target = "link:<本地克隆路径>/dsh-autostart
 ## 关闭、回退与卸载
 
 - **临时关闭**：在「设置 → 通用 → 开机自启」关闭开关，或在 Windows「任务管理器 → 启动」里把 `DeepSeek Harness` 禁用。
-- **卸载插件**：建议先关闭开关，再到「插件」页卸载（或用 `plugin_manager` 执行 `remove_bundle`，目标 `dsh-autostart`）。若未关开关就直接卸载，注册表里的启动项可能仍会保留，可用下面的命令或脚本清理。
+- **卸载插件**：建议先关闭开关，再到「插件」页卸载（或用 `plugin_manager` 执行 `remove_bundle`，目标 `dsh-autostart-win`）。若未关开关就直接卸载，注册表里的启动项可能仍会保留，可用下面的命令或脚本清理。
 - **不装插件直接管理启动项**（仓库内脚本）：
   - 双击 `scripts/开启开机自启.cmd`：开启登录自启。默认自动查找常见安装目录，也可在 PowerShell 里指定路径：
     ```powershell
@@ -98,4 +99,4 @@ plugin_manager install_bundle  target = "link:<本地克隆路径>/dsh-autostart
   node --check client.js
   ```
 
-- 目录约定：本子目录根就是 DSH bundle 根（`package.json` 的 `dsh.bundle.patch` 指向 `./cordis.patch.yml`），包名、插件名与目录名统一为 `dsh-autostart`。
+- 目录约定：本子目录根就是 DSH bundle 根（`package.json` 的 `dsh.bundle.patch` 指向 `./cordis.patch.yml`），包名、插件名与目录名统一为 `dsh-autostart-win`。

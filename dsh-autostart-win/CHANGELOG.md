@@ -1,4 +1,10 @@
-# CHANGELOG — dsh-autostart
+# CHANGELOG — dsh-autostart-win
+
+## 0.2.0 — 2026-12-25
+
+- 包名、子目录名与插件名由 `dsh-autostart` 统一更名为 `dsh-autostart-win`（`dsh-autostart` 已被 npm 上他人占用），版本升至 0.2.0；`cordis.patch.yml` 行 id、`client.js` 模块 id / `ENTRY_ID` / `LOCALE_NS` / 设置行 id、日志前缀同步更新。
+- 根 `index.json` 的条目改为 `dsh-autostart-win`，只保留新名下的版本；旧名 `dsh-autostart` 的 0.1.0 / 0.1.1 提交与 tag 保留在 Git 历史中。
+- 已安装旧名副本（`dsh-autostart`）的机器需先卸载旧插件，再安装 `dsh-autostart-win`。
 
 ## 0.1.1 — 2026-12-25
 

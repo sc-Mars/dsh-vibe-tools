@@ -140,13 +140,13 @@ export function apply(ctx, config) {
         applied = mode;
         const outcome = await applyMode(mode);
         if (!outcome.ok) {
-          console.warn('[dsh-autostart] could not update the sign-in entry', outcome.reason, outcome.detail ?? '');
+          console.warn('[dsh-autostart-win] could not update the sign-in entry', outcome.reason, outcome.detail ?? '');
           // Forget the optimistic marker so the next settings event retries.
           applied = undefined;
         }
       })
       .catch((error) => {
-        console.warn('[dsh-autostart] reconcile failed', error);
+        console.warn('[dsh-autostart-win] reconcile failed', error);
       });
     return queue;
   };

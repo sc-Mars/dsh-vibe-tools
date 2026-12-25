@@ -16,7 +16,7 @@ const ITEMS_5 = [
   '- 2026-12-24：第五条更新。',
 ];
 
-function makeReadme(items, row = '| 开机自启 | [`dsh-autostart/`](dsh-autostart/) | 已发布 v0.1.1 | 说明 |') {
+function makeReadme(items, row = '| 开机自启 | [`dsh-autostart-win/`](dsh-autostart-win/) | 已发布 v0.1.1 | 说明 |') {
   return [
     '# repo',
     '',
@@ -103,11 +103,11 @@ test('getRecentUpdatesSection 能区分改前改后', () => {
 });
 
 test('工具表：已落位插件版本未同步会报错', () => {
-  const errors = checkToolsTable(makeReadme(ITEMS_5), [{ dir: 'dsh-autostart', version: '0.1.2' }]);
+  const errors = checkToolsTable(makeReadme(ITEMS_5), [{ dir: 'dsh-autostart-win', version: '0.1.2' }]);
   assert.equal(errors.length, 1);
   assert.ok(errors[0].includes('v0.1.2'));
 
-  assert.deepEqual(checkToolsTable(makeReadme(ITEMS_5), [{ dir: 'dsh-autostart', version: '0.1.1' }]), []);
+  assert.deepEqual(checkToolsTable(makeReadme(ITEMS_5), [{ dir: 'dsh-autostart-win', version: '0.1.1' }]), []);
 });
 
 test('工具表：占位插件与缺行处理', () => {

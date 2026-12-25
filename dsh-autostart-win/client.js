@@ -7,15 +7,15 @@
  * and changes the preference.
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-autostart',
+  id: 'dsh-autostart-win',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
 
     /** Profile entry id of this bundle's Host row; also its settings namespace. */
-    const ENTRY_ID = 'dsh-autostart';
+    const ENTRY_ID = 'dsh-autostart-win';
     /** Locale namespace owning this row's copy. */
-    const LOCALE_NS = 'dsh-autostart/settings';
+    const LOCALE_NS = 'dsh-autostart-win/settings';
     /** Row position inside the General section (after interface scale, before developer tools). */
     const ROW_ORDER = 14;
 
@@ -130,19 +130,19 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         ctx.effect(() => {
           const style = document.createElement('style');
-          style.dataset.plugin = 'dsh-autostart';
+          style.dataset.plugin = 'dsh-autostart-win';
           style.textContent = STYLES;
           document.head.appendChild(style);
           return () => {
             style.remove();
           };
-        }, 'dsh-autostart: row styles');
-        ctx.effect(() => ctx.locale.register(LOCALE_NS, { zh, en }), 'dsh-autostart: locale dictionaries');
+        }, 'dsh-autostart-win: row styles');
+        ctx.effect(() => ctx.locale.register(LOCALE_NS, { zh, en }), 'dsh-autostart-win: locale dictionaries');
         const form = ctx.configForms.get(ENTRY_ID);
         const translate = ctx.locale.bind(LOCALE_NS);
         ctx.slots.inject('settings.general.item', () => ctx.slots.register({
           name: 'settings.general.item',
-          id: 'dsh-autostart',
+          id: 'dsh-autostart-win',
           order: ROW_ORDER,
           locale: LOCALE_NS,
         }, makeRow(form, translate)));

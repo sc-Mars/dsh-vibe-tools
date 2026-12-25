@@ -1,6 +1,6 @@
 {
-  "name": "dsh-autostart",
-  "version": "0.1.1",
+  "name": "dsh-autostart-win",
+  "version": "0.2.0",
   "type": "module",
   "description": "Start DeepSeek Harness automatically when you sign in to Windows, controlled from one General settings row.",
   "license": "MIT",

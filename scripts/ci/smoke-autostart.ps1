@@ -1,4 +1,4 @@
-# Smoke test for dsh-autostart scripts on an ephemeral CI runner.
+﻿# Smoke test for dsh-autostart-win scripts on an ephemeral CI runner.
 # Covers: enable on a fresh profile without the HKCU Run key creates the key and writes the quoted
 # registry value; disable removes the value; enable with a missing -ExePath exits 1 and leaves the
 # registry untouched (still on a profile without the Run key if the runner has none).
@@ -14,11 +14,11 @@ if ($env:CI -ne 'true') {
 }
 
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$scripts = Join-Path $root 'dsh-autostart\scripts'
+$scripts = Join-Path $root 'dsh-autostart-win\scripts'
 $enable = Join-Path $scripts 'enable-autostart.ps1'
 $disable = Join-Path $scripts 'disable-autostart.ps1'
 if (-not (Test-Path -LiteralPath $enable)) {
-  Write-Host 'SKIP: dsh-autostart scripts not found'
+  Write-Host 'SKIP: dsh-autostart-win scripts not found'
   exit 0
 }
 
@@ -40,7 +40,7 @@ function Invoke-Script([string]$file, [string[]]$extra = @()) {
 
 try {
   # 1) enable with an existing stub executable -> registry value points at it (quoted)
-  $dummyDir = Join-Path $env:TEMP ('dsh-autostart-ci-' + [guid]::NewGuid().ToString('N'))
+  $dummyDir = Join-Path $env:TEMP ('dsh-autostart-win-ci-' + [guid]::NewGuid().ToString('N'))
   New-Item -ItemType Directory -Force -Path $dummyDir | Out-Null
   $dummy = Join-Path $dummyDir 'DeepSeek Harness.exe'
   Set-Content -LiteralPath $dummy -Value 'stub' -Encoding ASCII
