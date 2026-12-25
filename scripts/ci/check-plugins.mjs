@@ -109,6 +109,26 @@ export function mentionsVersion(text, version) {
   return new RegExp(`(?<![0-9A-Za-z.\\-])${escaped}(?![0-9A-Za-z.\\-])`).test(text);
 }
 
+/**
+ * 收集 cordis.patch.yml 里的 name 字段值。
+ * 单插件补丁一般只有一项（= 包名）；预设类插件的补丁会引用多个上游插件（@deepseek-ai/...）。
+ */
+export function collectPatchNames(text) {
+  return [...text.matchAll(/^\s*-?\s*name:\s*['"]?([^'"#\s]+)['"]?\s*$/gm)].map((m) => m[1]);
+}
+
+/** 判定 cordis.patch.yml 是否合法引用自身包名（或是一个 @deepseek-ai/dsh-agent-preset 预设定义）。 */
+export function patchNamesMatchPackage(text, pkgName) {
+  const names = collectPatchNames(text);
+  if (names.length === 0) return { ok: false, reason: '未找到 name 字段', names };
+  const selfRef = names.some((n) => n === pkgName || n.startsWith(`${pkgName}/`));
+  const presetDef = names.includes('@deepseek-ai/dsh-agent-preset') && /^\s*-\s*id:\s*preset-/m.test(text);
+  if (!selfRef && !presetDef) {
+    return { ok: false, reason: `未找到引用自身包名 ${pkgName}（或 ${pkgName}/<子路径>）的 name 字段，也不是预设定义`, names };
+  }
+  return { ok: true, names };
+}
+
 /** 扫描文本里的内部敏感词与任务号样式；只返回位置与序号，不回显敏感词原文。 */
 export function scanSensitiveText(text) {
   const hits = [];
@@ -583,15 +603,12 @@ export function checkRepo(root = DEFAULT_ROOT) {
         }
       }
 
-      // cordis.patch.yml 的 name 与包名一致
+      // cordis.patch.yml 必须引用自身包名（预设类插件允许只定义 @deepseek-ai/dsh-agent-preset 预设）
       const patchRel = typeof patch === 'string' ? patch.replace(/^\.\//, '') : '';
       if (patchRel && rels.includes(patchRel)) {
         const text = readFileSync(path.join(root, dir, patchRel), 'utf8');
-        const names = [...text.matchAll(/^\s*-?\s*name:\s*['"]?([^'"#\s]+)['"]?\s*$/gm)].map((m) => m[1]);
-        if (names.length === 0) errs.push(`${dir}/${patchRel}: 未找到 name 字段`);
-        for (const nameValue of names) {
-          if (nameValue !== pkg.name) errs.push(`${dir}/${patchRel}: name=${JSON.stringify(nameValue)}，应等于包名 ${pkg.name}`);
-        }
+        const verdict = patchNamesMatchPackage(text, pkg.name);
+        if (!verdict.ok) errs.push(`${dir}/${patchRel}: ${verdict.reason}`);
       }
 
       // client 入口里出现包名（命名空间/模块 id 不应残留旧名）

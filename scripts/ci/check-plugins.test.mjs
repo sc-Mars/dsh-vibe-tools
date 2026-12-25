@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
   MarketIndexError,
   PRIVATE_WORDS,
+  collectPatchNames,
   globToRegExp,
   mentionsVersion,
   parseMarketIndex,
+  patchNamesMatchPackage,
   scanSensitiveText,
 } from './check-plugins.mjs';
 
@@ -108,4 +110,24 @@ test('globToRegExp 匹配 files / exports 的常见写法', () => {
   assert.equal(globToRegExp('locale/*.json').test('locale/sub/zh.json'), false);
   assert.equal(globToRegExp('docs/*.md').test('docs/bundle-README.md'), true);
   assert.equal(globToRegExp('scripts/**').test('scripts/nested/a.ps1'), true);
+});
+
+test('patchNamesMatchPackage 接受单插件补丁、预设类补丁，拒绝未引用自身包名的补丁', () => {
+  const single = "- insert:\n    - id: dsh-autostart\n      name: 'dsh-autostart'\n";
+  assert.equal(collectPatchNames(single).length, 1);
+  assert.equal(patchNamesMatchPackage(single, 'dsh-autostart').ok, true);
+
+  const preset = [
+    '- insert:',
+    '    - id: preset-manager',
+    "      name: '@deepseek-ai/dsh-agent-preset'",
+    '      plugins:',
+    '        - id: manager-context-tool',
+    "          name: 'dsh-manager-preset/context-tool'",
+    '',
+  ].join('\n');
+  assert.equal(patchNamesMatchPackage(preset, 'dsh-manager-preset').ok, true);
+
+  const wrong = "- insert:\n    - id: other\n      name: 'other-plugin'\n";
+  assert.equal(patchNamesMatchPackage(wrong, 'dsh-demo').ok, false);
 });
