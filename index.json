@@ -115,6 +115,46 @@
           }
         }
       ]
+    },
+    {
+      "name": "dsh-cost-lens",
+      "title": {
+        "en": "Cost lens",
+        "zh": "费用统计"
+      },
+      "description": {
+        "en": "Token usage and estimated cost by API provider for DeepSeek Harness sessions: DeepSeek peak/off-peak pricing, optional billing CSV reconciliation, and a live per-session cost badge.",
+        "zh": "按 API 渠道统计 DSH 会话的 token 用量并按 DeepSeek 峰谷价估算费用：费用面板、7 个时间范围、渠道改名、官方账单 CSV 对账，以及会话右上角实时费用估算（全 / 本会话 / 子代理）。"
+      },
+      "author": "sc-Mars",
+      "homepage": "https://github.com/sc-Mars/dsh-vibe-tools",
+      "repository": {
+        "url": "https://github.com/sc-Mars/dsh-vibe-tools",
+        "directory": "dsh-cost-lens"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkNvc3QgbGVucyI+CiAgPHRpdGxlPkNvc3QgbGVuczwvdGl0bGU+CiAgPHJlY3QgeD0iNCIgeT0iNCIgd2lkdGg9IjU2IiBoZWlnaHQ9IjU2IiByeD0iMTQiIGZpbGw9IiMzYjViZGIiLz4KICA8cGF0aCBkPSJNMTggNDZWMzYiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9Im5vbmUiLz4KICA8cGF0aCBkPSJNMjcgNDZWMjkiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9Im5vbmUiLz4KICA8cGF0aCBkPSJNMzYgNDZWMzMiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9Im5vbmUiLz4KICA8cGF0aCBkPSJNNDUgNDZWMjQiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9Im5vbmUiLz4KICA8Y2lyY2xlIGN4PSI0NSIgY3k9IjE2IiByPSI1IiBmaWxsPSIjZmZkNDNiIi8+Cjwvc3ZnPg==",
+      "metadata": {
+        "keywords": [
+          "dsh",
+          "dsh-plugin",
+          "cost",
+          "token",
+          "usage",
+          "billing"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.6.1",
+          "publishTimestamp": 1798262291,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/sc-Mars/dsh-vibe-tools",
+            "commit": "441687d599c7b0781115b5e77f7d6539b9eae50d",
+            "path": "dsh-cost-lens"
+          }
+        }
+      ]
     }
   ]
 }
