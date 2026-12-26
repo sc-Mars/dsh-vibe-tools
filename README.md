@@ -80,14 +80,27 @@ https://github.com/sc-Mars/dsh-vibe-tools
 
 ### 方式四：一句话发给 agent 代装（固定通用文案）
 
-把下面这段话原样发给 DSH 里的智能体（也可以发给其他能读写网页并操作本机的 agent）即可，安装弹窗正常点确认：
+把下面这句话**原样复制**发给 agent 即可，不用改任何字。链接就是本仓库首页（直接展示本 README），agent 读到下面的「Agent 代装指引」后会自己盘点并让你简单点选。
 
 ```text
-请阅读 https://github.com/sc-Mars/dsh-vibe-tools/blob/main/AGENT_INSTALL.md 并按其中的最新说明，用官方插件安装工具帮我安装并启用经理模式（包名 dsh-manager-preset），装好后告诉我怎么使用。
+请阅读 https://github.com/sc-Mars/dsh-vibe-tools 中的「Agent 代装指引」章节，按其中说明帮我安装插件。
 ```
 
-- 这句话和链接是固定通用文案：要装「开机自启」时，只把「经理模式（包名 `dsh-manager-preset`）」换成「开机自启（包名 `dsh-autostart-win`）」即可，其余一个字不用改。
-- 版本号、npm 与 GitHub 备选源、具体调用方式都维护在链接指向的 `AGENT_INSTALL.md` 里（随本仓库更新；固定链接使用 `github.com` 页面地址，避开国内网络对 `raw.githubusercontent.com` 的拦截）。若链接访问不畅，把文中备选安装地址直接粘贴到「插件 → 添加插件」即可。
+## Agent 代装指引
+
+> 写给被「方式四」提示词指过来的 agent，随项目维护；用户手里的提示词保持不变。
+
+1. **盘点库内并查本机已装**：读上方「工具一览」确认已发布的插件（「整理中」或仅占位的未发布项不列作可装项），并用 `plugin_manager`（`action: "list_bundles"`）查用户本地已装插件与版本，标出未装 / 已装 / 已装旧版。
+2. **前文提过不重问，问也只让用户轻选**：用户前文已明确说过要装哪个或哪几个的，直接执行不再问；没说清时才问。问的时候给出选项按钮（含「两个都装」等一键组合按钮，单选一次点击即可完成）并注明本地安装状态；环境不支持按钮就给 `1`、`2`、`a`（全装）这类单字符菜单，让用户只回一个字符。不要让用户打长句或手输包名。
+3. **按官方工具安装**：用 `plugin_manager`（`action: "install_bundle"`），`target` 优先填下表 npm 包名、失败换 GitHub 地址；无此工具就把地址发给用户请其在「插件 → 添加插件」粘贴，不手改配置文件。已装旧版需移除重装或遇 `incompatible-version` 时先说明并由用户确认；结果以返回的 `application` / `nextStep` 为准。
+4. **装后只给精简指导，不盲目说重启**：对照插件子目录 README 给用户 1~3 条核心用法，用户追问细节再展开。`application` 为 `applied`（已热加载生效）或只需新建会话的不说「重启 DSH」，只有返回或文档明确要求重启时才说，并写清重启范围。
+
+### 代装清单（随项目维护）
+
+| 插件（中文名 / 包名） | npm 包名（优先 target） | GitHub 安装地址（备选 target） | 使用说明文档 |
+| --- | --- | --- | --- |
+| 经理模式（`dsh-manager-preset`） | `dsh-manager-preset` | `github:sc-Mars/dsh-vibe-tools#path:/dsh-manager-preset` | `dsh-manager-preset/README.md` |
+| 开机自启（`dsh-autostart-win`） | `dsh-autostart-win` | `github:sc-Mars/dsh-vibe-tools#path:/dsh-autostart-win` | `dsh-autostart-win/README.md` |
 
 ## 目录约定
 
@@ -101,7 +114,7 @@ https://github.com/sc-Mars/dsh-vibe-tools
 
 ## 最近更新
 
-- 2026-12-26：README 新增方式四「一句话发给 agent 代装」固定通用文案与 AGENT_INSTALL.md；固定链接采用 github.com 页面（国内网络 raw 域名易被重置连接）。
+- 2026-12-26：README 方式四改为指向本文件「Agent 代装指引」章节的免改固定提示词（agent 盘点库内与本地已装后给按钮或单字符选择，前文提过不重问，装完只给精简指导且按热加载结果判断是否重启）。
 - 2026-12-26：经理模式 v0.2.0 同步发布至 npm，npm、GitHub 插件索引与源码三渠道均为 0.2.0，README 安装说明同步更新。
 - 2026-12-26：经理模式 v0.2.0：get_subagent_context 改为内置计算上下文占用与预计压缩线（人设参考区间约 55%~70%），不再依赖上下文洞察插件。
 - 2026-12-26：经理模式 v0.1.2 修正 v0.1.1：恢复依赖上下文洞察（dsh-context）的 contextTimeline，缺插件时提示安装；恢复人设实测经验数字（压缩线约 56.3% 等）；保留 #3 文档澄清。
