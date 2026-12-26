@@ -83,11 +83,11 @@ https://github.com/sc-Mars/dsh-vibe-tools
 把下面这段话原样发给 DSH 里的智能体（也可以发给其他能读写网页并操作本机的 agent）即可，安装弹窗正常点确认：
 
 ```text
-请阅读 https://raw.githubusercontent.com/sc-Mars/dsh-vibe-tools/main/AGENT_INSTALL.md 并按其中的最新说明，用官方插件安装工具帮我安装并启用经理模式（包名 dsh-manager-preset），装好后告诉我怎么使用。
+请阅读 https://github.com/sc-Mars/dsh-vibe-tools/blob/main/AGENT_INSTALL.md 并按其中的最新说明，用官方插件安装工具帮我安装并启用经理模式（包名 dsh-manager-preset），装好后告诉我怎么使用。
 ```
 
 - 这句话和链接是固定通用文案：要装「开机自启」时，只把「经理模式（包名 `dsh-manager-preset`）」换成「开机自启（包名 `dsh-autostart-win`）」即可，其余一个字不用改。
-- 版本号、npm 与 GitHub 备选源、具体调用方式都维护在链接指向的 `AGENT_INSTALL.md` 里（随本仓库更新，agent 可直接在线读取纯文本；仓库内文件见 [AGENT_INSTALL.md](AGENT_INSTALL.md)）。若链接网络访问不畅，把文中备选安装地址直接粘贴到「插件 → 添加插件」即可。
+- 版本号、npm 与 GitHub 备选源、具体调用方式都维护在链接指向的 `AGENT_INSTALL.md` 里（随本仓库更新；固定链接使用 `github.com` 页面地址，避开国内网络对 `raw.githubusercontent.com` 的拦截）。若链接访问不畅，把文中备选安装地址直接粘贴到「插件 → 添加插件」即可。
 
 ## 目录约定
 
@@ -101,7 +101,7 @@ https://github.com/sc-Mars/dsh-vibe-tools
 
 ## 最近更新
 
-- 2026-12-26：README 新增方式四「一句话发给 agent 代装」固定通用文案，新增随项目维护的 AGENT_INSTALL.md（纯文本链接供 agent 在线读取版本与安装源）。
+- 2026-12-26：README 新增方式四「一句话发给 agent 代装」固定通用文案与 AGENT_INSTALL.md；固定链接采用 github.com 页面（国内网络 raw 域名易被重置连接）。
 - 2026-12-26：经理模式 v0.2.0 同步发布至 npm，npm、GitHub 插件索引与源码三渠道均为 0.2.0，README 安装说明同步更新。
 - 2026-12-26：经理模式 v0.2.0：get_subagent_context 改为内置计算上下文占用与预计压缩线（人设参考区间约 55%~70%），不再依赖上下文洞察插件。
 - 2026-12-26：经理模式 v0.1.2 修正 v0.1.1：恢复依赖上下文洞察（dsh-context）的 contextTimeline，缺插件时提示安装；恢复人设实测经验数字（压缩线约 56.3% 等）；保留 #3 文档澄清。

@@ -2,6 +2,8 @@
 
 给收到用户「一句话代装」指令的 agent 阅读。版本、包名与安装地址如有变化，只更新本文件；用户手里的提示词和链接保持不变。
 
+> 纯命令行读取提示：`blob` 链接返回 HTML 页面；若只有 `curl` / `fetch` 没有网页读取工具，可请求 `https://api.github.com/repos/sc-Mars/dsh-vibe-tools/contents/AGENT_INSTALL.md`（带请求头 `Accept: application/vnd.github.raw`）拿到本文纯文本。
+
 ## 怎么做
 
 1. 优先用 DSH 自带的 `plugin_manager` 工具安装：`action` 填 `"install_bundle"`，`target` 填下表里的 **npm 包名**（网络更稳，优先）。安装过程中出现的确认弹窗由用户按正常流程处理。
