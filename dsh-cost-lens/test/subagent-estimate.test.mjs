@@ -81,7 +81,7 @@ try {
   ok('祖先链完整', JSON.stringify(ancestorIdsOf('greatgrand'))
     === JSON.stringify(['grandchild', 'child1', 'root']));
   ok('root 无祖先', ancestorIdsOf('root').length === 0);
-  ok('hostVersion 0.6.1', rootScope.hostVersion === '0.6.1');
+  ok('hostVersion 0.6.2', rootScope.hostVersion === '0.6.2');
 
   // ---- 真实日志头解析 ----
   const folded = foldLog(join(foldDir, 'session.v4.jsonl.zstd'), 'fold-child');

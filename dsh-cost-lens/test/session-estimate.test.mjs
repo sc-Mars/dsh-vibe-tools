@@ -59,7 +59,7 @@ try {
   ok('session-a 命中/未命中/输出分项', a.hit === 3_100_000 && a.miss === 1_700_000 && a.out === 1_300_000);
   ok('session-a 请求次数 = 4', a.calls === 4);
   ok('session-a 全定价', a.costKnown === true && a.unpricedTokens === 0);
-  ok('返回 hostVersion / generatedAt / sessionId', a.hostVersion === '0.6.1'
+  ok('返回 hostVersion / generatedAt / sessionId', a.hostVersion === '0.6.2'
     && Number.isFinite(a.generatedAt) && a.sessionId === 'session-a');
 
   const b = computeSessionEstimate('session-b');
@@ -158,7 +158,7 @@ try {
   const firstUsage = await nextFrame();
   ok('usage 事件即时推送 10.00', firstUsage.ok === true && firstUsage.data.cost === 10
     && firstUsage.data.total === 2_000_000 && firstUsage.data.calls === 1);
-  ok('推送帧带宿主版本', firstUsage.data.hostVersion === '0.6.1');
+  ok('推送帧带宿主版本', firstUsage.data.hostVersion === '0.6.2');
 
   const offTime = Date.parse('2026-12-09T20:00:00+08:00');
   onSessionEvent('session-live', {

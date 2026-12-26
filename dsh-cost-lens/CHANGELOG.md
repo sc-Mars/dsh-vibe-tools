@@ -1,5 +1,11 @@
 # CHANGELOG — dsh-cost-lens
 
+## 0.6.2 — 2026-12-26
+
+- 新增「隐藏渠道」：面板里每个渠道名旁有「隐藏」按钮，点了该渠道不再出现在统计里；被隐藏的渠道列在面板底部「已隐藏渠道：xxx（恢复）」，点一下即可恢复显示（默认只隐藏「(未记录渠道)」）。隐藏列表保存在 `~/.dsh/context-cost/prefs.json` 的 `hiddenProviders`，跨重启保留。
+- `/api/context-cost/prefs` 支持读写 `hiddenProviders`；`/api/context-cost/usage` 响应新增 `hiddenProviders` 列表。
+- 测试：新增隐藏渠道相关用例（usage-route 21 项、prefs-route 14 项），8 个测试脚本共 151 项通过。
+
 ## 0.6.1 — 2026-12-26（开源首版）
 
 - 插件开源为公开插件 `dsh-cost-lens`：包名、模块 id、`cordis.patch.yml` 引用统一改为 `dsh-cost-lens`，去掉私有标记；目录按公开 bundle 平铺（根即 bundle 根）。

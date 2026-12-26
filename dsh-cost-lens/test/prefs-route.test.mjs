@@ -60,6 +60,17 @@ try {
 
   const month = await call({ range: 'month' });
   ok('month 是合法范围', month.status === 200 && (await call(undefined)).body.data.range === 'month');
+
+  // 隐藏渠道列表：面板点「隐藏 / 恢复」时写这里
+  const hid = await call({ hiddenProviders: ['my-personal-provider'] });
+  ok('hiddenProviders 可写入并回读',
+    hid.status === 200 && JSON.stringify(hid.body.data.hiddenProviders) === JSON.stringify(['my-personal-provider']));
+  ok('写 hiddenProviders 不影响已保存的 range', (await call(undefined)).body.data.range === 'month');
+  const badHid = await call({ hiddenProviders: 'oops' });
+  ok('hiddenProviders 不是数组返回 400', badHid.status === 400 && badHid.body.ok === false);
+  const cleared = await call({ hiddenProviders: [] });
+  ok('hiddenProviders 可清空（恢复显示）',
+    cleared.status === 200 && Array.isArray(cleared.body.data.hiddenProviders) && cleared.body.data.hiddenProviders.length === 0);
 } finally {
   if (backup == null) { try { if (existsSync(PREFS)) rmSync(PREFS); } catch {} }
   else writeFileSync(PREFS, backup, 'utf8');

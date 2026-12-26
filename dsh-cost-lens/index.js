@@ -28,7 +28,7 @@ const CACHE_FILE = path.join(DATA_DIR, 'cache.json');
 const ALIAS_FILE = path.join(DATA_DIR, 'aliases.json');
 const PREFS_FILE = path.join(DATA_DIR, 'prefs.json');
 const HOST_STAMP_FILE = path.join(DATA_DIR, 'host.json');
-const HOST_VERSION = '0.6.1';
+const HOST_VERSION = '0.6.2';
 const RANGE_IDS = ['today', 'yesterday', '7d', '30d', 'month', 'lastmonth', 'all'];
 const CACHE_HIERARCHY_VERSION = 1;
 
@@ -47,7 +47,7 @@ function saveAliases(aliases) {
   } catch {}
 }
 
-/** 面板偏好（当前只有时间范围）。落 <DSH_HOME>/context-cost/prefs.json，跨 DSH 重启/换端口仍有效。 */
+/** 面板偏好（时间范围 + 隐藏渠道列表）。落 <DSH_HOME>/context-cost/prefs.json，跨 DSH 重启/换端口仍有效。 */
 function loadPrefs() {
   try {
     const parsed = JSON.parse(fs.readFileSync(PREFS_FILE, 'utf8'));
@@ -332,6 +332,24 @@ function rangeWindow(days) {
 }
 
 const HIDDEN_PROVIDERS = new Set(['(未记录渠道)']);
+
+/**
+ * 本次生效的隐藏渠道集合 = 内置通用项 + 面板里点「隐藏」的渠道。
+ * 隐藏列表存在 <DSH_HOME>/context-cost/prefs.json 的 hiddenProviders 数组（由面板的隐藏/恢复按钮传入）。
+ */
+function hiddenProviderSet() {
+  const set = new Set(HIDDEN_PROVIDERS);
+  try {
+    const prefs = loadPrefs();
+    if (Array.isArray(prefs.hiddenProviders)) {
+      for (const item of prefs.hiddenProviders) {
+        const name = String(item || '').trim().toLowerCase();
+        if (name) set.add(name);
+      }
+    }
+  } catch {}
+  return set;
+}
 const MODEL_ALIAS = {
   'deepseek-v4-flash': 'deepseek-flash',
   'deepseek-v4-flash-vision-exp': 'deepseek-flash',
@@ -892,9 +910,10 @@ function computeUsageBilled(range = '7d', preferBilling = true) {
     }
   }
 
-  const hiddenChannels = [...channels.keys()].filter((p) => HIDDEN_PROVIDERS.has(String(p).toLowerCase())).length;
+  const hiddenSet = hiddenProviderSet();
+  const hiddenChannels = [...channels.keys()].filter((p) => hiddenSet.has(String(p).toLowerCase())).length;
   const aliases = loadAliases();
-  const list = [...channels.values()].filter((channel) => !HIDDEN_PROVIDERS.has(String(channel.provider).toLowerCase())).map((channel) => {
+  const list = [...channels.values()].filter((channel) => !hiddenSet.has(String(channel.provider).toLowerCase())).map((channel) => {
     const total = channel.hit + channel.miss + channel.out;
     const localTotal = channel.localHit + channel.localMiss + channel.localOut;
     const scale = localTotal > 0 ? total / localTotal : 1;
@@ -934,7 +953,7 @@ function computeUsageBilled(range = '7d', preferBilling = true) {
   // 会话数按全局唯一会话去重（同一会话用过多渠道时不重复计）
   const visibleSessionIds = new Set();
   for (const channel of channels.values()) {
-    if (HIDDEN_PROVIDERS.has(String(channel.provider).toLowerCase())) continue;
+    if (hiddenSet.has(String(channel.provider).toLowerCase())) continue;
     for (const sid of channel.sessions) visibleSessionIds.add(sid);
   }
   totals.sessions = visibleSessionIds.size;
@@ -957,6 +976,7 @@ function computeUsageBilled(range = '7d', preferBilling = true) {
       days: billingDays,
     },
     hiddenChannels,
+    hiddenProviders: [...hiddenSet],
     channels: list,
     totals,
   };
@@ -1105,6 +1125,7 @@ export const _internal = {
   computeUsage: computeUsageBilled,
   computeUsageLocal: (range = '7d') => computeUsageBilled(range, false),
   isPeak, dayKey, listSessionDirs, costOf, PRICES, readBilling, handleSessionEvent,
+  hiddenProviderSet,
   computeSessionEstimate, computeSessionScope, sessionCostFromArchive,
   subagentIdsOf, ancestorIdsOf, sumSessionCosts,
 };
@@ -1170,16 +1191,31 @@ export function apply(ctx) {
       try {
         body = await req.json();
       } catch {}
-      const next = body && typeof body === 'object' ? body.range : null;
-      if (next != null) {
-        if (!RANGE_IDS.includes(next)) {
-          return Response.json({ ok: false, error: { message: `invalid range: ${next}` } }, { status: 400 });
+      if (body && typeof body === 'object') {
+        const next = body.range;
+        if (next != null) {
+          if (!RANGE_IDS.includes(next)) {
+            return Response.json({ ok: false, error: { message: `invalid range: ${next}` } }, { status: 400 });
+          }
+          prefs.range = next;
         }
-        prefs.range = next;
+        if (body.hiddenProviders !== undefined) {
+          if (!Array.isArray(body.hiddenProviders)) {
+            return Response.json({ ok: false, error: { message: 'hiddenProviders must be an array' } }, { status: 400 });
+          }
+          const list = [];
+          for (const item of body.hiddenProviders) {
+            const name = String(item || '').trim();
+            if (name && !list.includes(name)) list.push(name);
+          }
+          prefs.hiddenProviders = list;
+        }
         savePrefs(prefs);
       }
-      return Response.json({ ok: true, data: { range: RANGE_IDS.includes(prefs.range) ? prefs.range : null } },
-        { headers: { 'cache-control': 'no-store' } });
+      return Response.json({ ok: true, data: {
+        range: RANGE_IDS.includes(prefs.range) ? prefs.range : null,
+        hiddenProviders: Array.isArray(prefs.hiddenProviders) ? prefs.hiddenProviders : [],
+      } }, { headers: { 'cache-control': 'no-store' } });
     } catch (err) {
       return Response.json({ ok: false, error: { message: String(err?.message || err) } }, { status: 500 });
     }

@@ -20,7 +20,9 @@ const USAGE_STREAM_URL = '/api/context-cost/usage-stream';
 const SESSION_POLL_MS = 5000;
 const REFRESH_MS = 10000;
 // 页脚版本号：重启/刷新后一眼看出面板 bundle 是不是新的
-const PANEL_VERSION = '0.6.1';
+const PANEL_VERSION = '0.6.2';
+// 默认隐藏的通用渠道（没有记录 provider 的用量）；面板里点「隐藏」的渠道另存 prefs.json 的 hiddenProviders
+const DEFAULT_HIDDEN_PROVIDER = '(未记录渠道)';
 
 /**
  * 金额配色：明暗两套固定色。
@@ -94,6 +96,11 @@ const CSS = `
 .cc-sum .cc-cost{font-size:13.5px}
 .cc-name{cursor:text;border-bottom:1px dashed transparent}
 .cc-name:hover{border-bottom-color:var(--cc-line)}
+.cc-hidebtn{margin-left:6px;font:inherit;font-size:10.5px;color:var(--cc-muted);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+.cc-hidebtn:hover{color:var(--cc-warn)}
+.cc-hiddenrow{margin-top:6px;color:var(--cc-muted);font-size:10.5px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.cc-hiddenchip{font:inherit;font-size:10.5px;border:1px solid var(--cc-line);border-radius:6px;background:var(--cc-sub);color:var(--cc-fg);padding:1px 6px;cursor:pointer}
+.cc-hiddenchip:hover{border-color:var(--cc-accent)}
 .cc-edit{font:inherit;font-size:12px;padding:1px 4px;border:1px solid var(--cc-accent);border-radius:4px;background:var(--cc-sub);color:var(--cc-fg);width:100%;box-sizing:border-box}
 .cc-sum{font-weight:700}
 .cc-warn{color:var(--cc-warn)}
@@ -501,6 +508,24 @@ function Panel({ ctx, inRightbar = false }) {
       setState((prev) => ({ ...prev, error: `改名失败：${err?.message || err}` }));
     }
   }, [load, range]);
+  // 隐藏 / 恢复某个渠道：写 prefs.json 的 hiddenProviders（隐藏后在面板底部点「恢复」）
+  const changeHidden = React.useCallback(async (provider, hide) => {
+    const current = (state.data?.hiddenProviders || []).filter((p) => p !== DEFAULT_HIDDEN_PROVIDER);
+    const next = hide
+      ? (current.includes(provider) ? current : [...current, provider])
+      : current.filter((p) => p !== provider);
+    try {
+      const res = await fetch(PREFS_URL, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ hiddenProviders: next }),
+      });
+      const body = await res.json();
+      if (!body?.ok) throw new Error(body?.error?.message || `HTTP ${res.status}`);
+      await load(range);
+    } catch (err) {
+      setState((prev) => ({ ...prev, error: `隐藏渠道失败：${err?.message || err}` }));
+    }
+  }, [state.data, load, range]);
   React.useEffect(() => { void load(range); }, [load, range]);
   React.useEffect(() => {
     const timer = window.setInterval(() => { void load(range); }, REFRESH_MS);
@@ -648,7 +673,15 @@ function Panel({ ctx, inRightbar = false }) {
                         className: 'cc-name',
                         title: '点击改名（留空恢复原 provider 名）',
                         onClick: () => setEditing({ provider: c.provider, value: c.label || c.provider }),
-                      }, c.label || c.provider)),
+                      }, c.label || c.provider),
+                    editing && editing.provider === c.provider
+                      ? null
+                      : h('button', {
+                        type: 'button',
+                        className: 'cc-hidebtn',
+                        title: '隐藏这个渠道（面板底部可恢复）',
+                        onClick: () => void changeHidden(c.provider, true),
+                      }, '隐藏')),
                   h('small', null, Object.keys(c.models || {}).join('、') || '—')),
                 h('td', { className: 'num', 'data-label': '会话' }, String(c.sessions)),
                 h('td', { className: 'num', 'data-label': '输入·命中', title: fmt(c.hit) }, fmtCompact(c.hit)),
@@ -674,7 +707,7 @@ function Panel({ ctx, inRightbar = false }) {
       data?.billing?.used
         ? `费用与 token 来源：官方账单 CSV（${data.billing.costFile || '—'}），已覆盖 ${data.billing.days.length} 天；渠道占比按本地会话日志拆分。`
         : '费用：本地归档估算（未启用账单 CSV；需要精确对账时设 CONTEXT_COST_BILLING_DIR 指向导出目录）。',
-      data?.hiddenChannels ? ` 已隐藏 ${data.hiddenChannels} 个渠道（未记录渠道）。` : '',
+      data?.hiddenChannels ? ` 已隐藏 ${data.hiddenChannels} 个渠道。` : '',
       h('br'),
       data?.peakWindow || '',
       h('br'),
@@ -683,6 +716,15 @@ function Panel({ ctx, inRightbar = false }) {
       'token 数按 K（千）/ M（百万）/ B（十亿）自适应显示，悬停数值可看精确值。',
       h('br'),
       '口径：会话里记录的是 provider（渠道）；同一 provider 多把 key 目前无法再区分。DeepSeek 法定节假日未单独扣除，按工作日近似。'),
+    (data?.hiddenProviders || []).some((p) => p !== DEFAULT_HIDDEN_PROVIDER)
+      ? h('div', { className: 'cc-hiddenrow' },
+        h('span', null, '已隐藏渠道：'),
+        (data.hiddenProviders || []).filter((p) => p !== DEFAULT_HIDDEN_PROVIDER).map((p) =>
+          h('button', {
+            key: p, type: 'button', className: 'cc-hiddenchip', title: '点击恢复显示',
+            onClick: () => void changeHidden(p, false),
+          }, `${p}（恢复）`)))
+      : null,
     h('div', { className: 'cc-ver' }, `费用统计面板 v${PANEL_VERSION}${hostVersion ? ` · 宿主 v${hostVersion}` : ''}`),
   );
 }
