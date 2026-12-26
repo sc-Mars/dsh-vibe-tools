@@ -6,7 +6,7 @@ DeepSeek Harness（DSH）插件与小工具集合。在本仓库动手前先读�
 
 - 一个子目录 = 一个插件 = 一个 bundle；**子目录名 = 包名 = 插件名**：全小写、短横线、`dsh-` 前缀（如 `dsh-autostart-win`）。
 - 子目录根就是 bundle 根（`package.json` 含 `dsh.bundle.patch`），不要再套 `bundle/` 子层；保持平铺，不设分组目录。
-- 根目录文件（`README.md`、`LICENSE`、`.gitignore`、`.gitattributes`、`index.json`、`AGENTS.md`）以及 `scripts/ci/`（仓库自检）、`.github/workflows/`（CI）由维护者统一维护；执行单个插件任务时只改自己的子目录。**例外**：单插件发版的执行 agent 可在任务写域明确包含时，更新根 `README.md` 的「最近更新」/本插件在工具表的那一行，以及 `index.json` 中本插件的条目（不改其他插件，不改模板/脚本/工作流）。
+- 根目录文件（`README.md`、`AGENT_INSTALL.md`、`LICENSE`、`.gitignore`、`.gitattributes`、`index.json`、`AGENTS.md`）以及 `scripts/ci/`（仓库自检）、`.github/workflows/`（CI）由维护者统一维护；执行单个插件任务时只改自己的子目录。**例外**：单插件发版的执行 agent 可在任务写域明确包含时，更新根 `README.md` 的「最近更新」/本插件在工具表的那一行、`AGENT_INSTALL.md` 中本插件的版本与安装地址行，以及 `index.json` 中本插件的条目（不改其他插件，不改 README 方式四固定提示词，不改模板/脚本/工作流）。
 - 不要把 `node_modules/`、日志、`runtime/`、`*.bak*` 提交进来；公开文件里不要出现个人绝对路径、内部项目名或内部任务编号。
 - 插件运行期数据（缓存/状态/日志）写到 `~/.dsh` 下按插件建的目录，不写源码树。
 
