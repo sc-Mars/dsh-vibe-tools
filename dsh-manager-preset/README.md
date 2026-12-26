@@ -1,6 +1,6 @@
 # dsh-manager-preset — 经理模式
 
-当前版本：**0.1.0**
+当前版本：**0.1.1**
 
 为 DeepSeek Harness（DSH）新增一个名为「经理模式」的智能体预设（preset id：`manager`）：主智能体只负责拆解任务、委派、验收与汇总，具体动手的工作交给子智能体完成。
 
@@ -11,13 +11,13 @@
 - **显式指定子智能体模型与推理等级**：每次调用 `subagent` 都要求同时显式传 `provider`、`model`、`reasoning_effort`；推理等级按任务难度分档（`off` / `low`、`high`、`max`）。
 - **异步委派**：派完子任务后主智能体立刻简短回复并结束本轮，不调用 `wait_agent` 等待；子智能体完成时由系统通知开启新回合再汇总。
 - **看上下文决定续用还是换新**：附带只读工具 `get_subagent_context`，可查看名下子代理的上下文使用率、已压缩次数、空闲时长和预计自动压缩线。
-- **沿用 standard 的内置工具集合**：文件读写与搜索、终端、计划模式、压缩、子代理、待办、联网、插件管理等照常可用；差别在人设与子代理白名单，并额外挂载了上面那个上下文工具。
+- **以 standard 为基础，但有两处故意差异**：文件读写与搜索、终端、计划模式、压缩、`subagent` 委派、待办、联网、插件管理等与 standard 相同。相对 standard 的故意差异为：① `subagent` 增加 `agent_preset` 白名单（不含 `manager`）；② **未挂载** `subagent_fork`（`tool-subagent-fork`）、`workflow`（`tool-workflow`）和 `workflow-ptc`——经理只用 `subagent` 委派自包含任务，不提供 fork 子代理与脚本化多子代理编排，需要这些工具时改用 `standard` 预设。此外额外挂载了上面那个 `get_subagent_context` 上下文工具。
 
 ## 系统要求
 
 - 支持插件（bundle）的 DeepSeek Harness（DSH）桌面版。
-- 预设依赖 DSH 内置的一系列 `@deepseek-ai/*` 组件（如 `dsh-agent-preset`、`dsh-persona`、`dsh-tool-subagent`、`dsh-context` 等）；DSH 版本过旧时相关组件可能缺失或行为不一致。
-- `get_subagent_context` 读取 `dsh-context` 提供的 `contextTimeline` 投影与 `tokenMeter`；这些不可用时对应行会显示“上下文数据暂不可用”。
+- 预设依赖 DSH 内置的一系列 `@deepseek-ai/*` 组件（如 `dsh-agent-preset`、`dsh-persona`、`dsh-tool-subagent`、`dsh-token-meter` 等）；DSH 版本过旧时相关组件可能缺失或行为不一致。`dsh-context` 是可选增强，未安装时上下文工具仍可通过压力投影与会话事件工作。
+- `get_subagent_context` 的数据来自 `contextPressure` 投影（`tokenMeter`，运行中与空闲 / 观察会话都可用）、会话事件（压缩次数、最后活动时间、冷会话的 `request/header` 请求头）与请求头；安装了 `dsh-context` 时再补充其 `contextTimeline` 投影。输出抬头按实际来源标注；所有来源都不可用时该行显示“上下文数据暂不可用”，但仍会保留已读到的压缩次数与空闲时长。
 - 终端工具按平台自动切换：Windows 上用 `pwsh`，其他平台用 `bash`。目前只在 Windows 桌面版上实际验证过，其他平台未实测。
 
 ## 安装方式（三种任选其一）
@@ -27,13 +27,15 @@
 ### 方式一：npm 安装（推荐，网络不稳优先用）
 
 1. 打开 DSH 的「插件」页，点「添加插件」。
-2. 复制下面包名粘贴进去并安装（想固定版本可写 `dsh-manager-preset@0.1.0`）：
+2. 复制下面包名粘贴进去并安装（想固定版本可写 `dsh-manager-preset@0.1.1`）：
 
 ```text
 dsh-manager-preset
 ```
 
 3. 装好后新建会话，在模式（预设）选择器里选择「经理模式」。
+
+> 若 npm 上暂未出现 0.1.1（维护者尚未同步发布），可先用方式二（GitHub 子目录地址）或方式三（插件市场索引源）安装。
 
 ### 方式二：GitHub 子目录地址（复制粘贴即从 GitHub 下载）
 
@@ -54,7 +56,7 @@ github:sc-Mars/dsh-vibe-tools#path:/dsh-manager-preset
 https://github.com/sc-Mars/dsh-vibe-tools
 ```
 
-3. 在「发现」页搜索「经理模式」或 `dsh-manager-preset`（当前版本 `0.1.0`），点击安装。
+3. 在「发现」页搜索「经理模式」或 `dsh-manager-preset`（当前版本 `0.1.1`），点击安装。
 4. 刚发布如果搜不到，可稍等约 10 分钟后刷新「发现」页（索引缓存约 10 分钟）；从 Git 来源安装的副本可在 DSH 里原地「更新」。
 
 ### 方式四：本地 link（开发调试）
@@ -111,8 +113,14 @@ plugin_manager install_bundle  target = "link:<本地克隆路径>/dsh-manager-p
 
 - 无参数，只读列出主智能体名下的子代理；
 - 每个子代理返回：名字、运行 / 空闲状态、上下文使用率（已用 / 窗口）、已压缩次数、距上次活动的时长、当前预计自动压缩线；
-- 数据复用 `dsh-context` 已算好的 `contextTimeline` 投影（使用率优先取 `tokenMeter` 的上下文压力，缺席时退回投影里的用量与窗口），不重新分词，也不调用模型、不修改会话；
-- 自动压缩线是估算值：`min(floor(上下文窗口 × 0.8), 上下文窗口 − 输出预留 − 65536)`，会随模型、输出预留和配置变化，工具中标为“预计压缩线”。
+- 数据来源（按实际可用情况组合，抬头会列出本行实际用到的来源）：
+  - `contextPressure` 投影（由 `tokenMeter` 注册，运行中常驻会话与空闲 / 已结束的观察会话都能读；常驻会话优先尝试 `tokenMeter.contextPressure`）；
+  - 会话事件：`compaction/summary` 计数（压缩次数）、最后一条事件时间（空闲时长）、冷会话最后一条 `request/header` 事件里的 `maxTokens`（只读会话没有 `requestHeader()` 方法）；
+  - 请求头：常驻会话的 `session.requestHeader()`；
+  - 安装了 `dsh-context` 时再补充其 `contextTimeline` 投影（用量、窗口、压缩次数、输出预留）；未安装时不影响上述来源工作。
+- 所有上下文数据源都不可用时，该行仍会显示“上下文数据暂不可用”，并继续附上已从事件读到的压缩次数与空闲时长；此时不输出使用率与预计压缩线。
+- 自动压缩线是估算值：`min(floor(上下文窗口 × 0.8), 上下文窗口 − 输出预留 − 65536)`。工具无法读取预设隔离组里的 compaction 自定义配置，因此输出说明行明示按默认 0.8 / 65536（比例 0.8、预留 65536 token）估算；实际部署若改过压缩比例、预留或策略，以实际为准，工具中标为“预计压缩线”。
+- 不重新分词，也不调用模型、不修改会话。
 
 ## 关闭与卸载
 
@@ -122,11 +130,11 @@ plugin_manager install_bundle  target = "link:<本地克隆路径>/dsh-manager-p
 
 ## 已知限制
 
-1. **人设约束不是硬权限隔离**：经理模式保留 standard 预设的完整工具能力，靠系统提示词要求主智能体优先委派、不亲自操作、不调用 `wait_agent`；并没有在工具层硬性移除或禁用读写、终端、`wait_agent` 等工具。
+1. **人设约束不是硬权限隔离**：经理模式保留 standard 预设的大部分工具能力（未挂载 `tool-subagent-fork`、`workflow-ptc`、`tool-workflow`，见「功能要点」），靠系统提示词要求主智能体优先委派、不亲自操作、不调用 `wait_agent`；并没有在工具层硬性移除或禁用读写、终端、`wait_agent` 等工具。
 2. **只影响新会话**：修改或重载预设后，新会话才使用新版本；已存在的旧会话保持创建时的预设内容。
 3. **模式、模型与推理等级靠提示词约束**：子代理白名单在工具配置层限制不能选 `manager`；其余“按任务选模式 / 显式传 `provider`、`model`、`reasoning_effort` / 复用还是换新”属于人设规则，不保证每次都被严格遵守。
-4. **上下文数据依赖 DSH 服务**：`get_subagent_context` 依赖 `subagents`、`sessions`、`sessionProjections`、`tokenMeter`、`sessionQuery` 等服务与 `contextTimeline` 投影；某个子代理的数据取不到时，该行会标记“上下文数据暂不可用”。
-5. **自动压缩线只是估算**：按默认比例 0.8 和 65536 token 预留计算，实际部署可配置不同比例、策略或输出预留，以工具 / 面板实际显示为准。
+4. **上下文数据依赖 DSH 服务**：`get_subagent_context` 依赖 `subagents`、`sessions`、`sessionQuery`、`sessionProjections`（`contextPressure` 投影）、`tokenMeter` 以及会话事件；`contextTimeline` 投影（`dsh-context`）为可选增强。某个子代理的所有来源都取不到时，该行会标记“上下文数据暂不可用”，但仍可能保留事件中的压缩次数与空闲时长。
+5. **自动压缩线只是估算**：工具无法读取预设隔离组里的 compaction 自定义配置，按默认比例 0.8 和 65536 token 预留计算，并在输出说明行明示；实际部署可配置不同比例、策略或输出预留，以工具 / 面板实际显示为准。
 6. **平台验证范围有限**：终端工具虽按平台在 `pwsh` / `bash` 间切换，但只在 Windows 桌面版上验证过；其他平台和较旧 DSH 版本未实测。
 
 ## 许可

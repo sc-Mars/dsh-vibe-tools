@@ -1,5 +1,12 @@
 # CHANGELOG — dsh-manager-preset
 
+## 0.1.1 — 2026-12-26
+
+- 修复 issue #1：空闲 / 已结束的子代理不再整行显示“上下文数据暂不可用”。`get_subagent_context` 现在对常驻会话与观察到的只读会话都读取 `contextPressure` 投影（常驻会话仍优先尝试 `tokenMeter.contextPressure`），并结合会话事件（压缩次数、最后活动时间、冷会话 `request/header` 请求头中的 maxTokens）与可选的 `contextTimeline` 投影；所有数据源都缺失时才标记不可用，且仍会输出已读到的压缩次数与空闲时长。输出抬头改为按本行实际使用的数据来源并集显示，未安装 dsh-context 时不再误称来自 `contextTimeline`。
+- 修复 issue #2：经理人设移除写死的预计压缩线 56.3% 与缓存“约一天 / 几小时到几天”等经验数字，改为实际触发线随模型、输出预留和压缩配置而变、以工具当前返回的预计压缩线为准，缓存只保留官方“尽力而为、不保证命中、以实际命中为准”的稳定表述；工具输出的说明行明示压缩线按默认 0.8 比例与 65536 token 预留估算，实际部署改过配置时以实际为准。
+- 澄清 issue #3：README 与 `cordis.patch.yml` 注释说明经理预设相对 standard 有意不挂载 `tool-subagent-fork`（`subagent_fork`）、`workflow-ptc` 与 `tool-workflow`，经理只用 spawn 型 `subagent` 委派自包含任务；需要 fork 子代理或脚本化多子代理编排时改用 `standard` 预设。预设结构、插件清单与子代理白名单均未改动，配置行为不变。
+- 新增 `test/context-tool.test.mjs`（node:test，零依赖）回归测试，覆盖运行中→空闲不重新唤醒的读取、来源抬头、全源缺失降级、冷会话请求头取值、压缩线估算与文档 / 人设防回归。
+
 ## 0.1.0 — 2026-12-25（开源首版）
 
 - 开源整理：包名统一为公开包名 `dsh-manager-preset`（去掉私有 scope），移除 `private` 标记，版本定稿为 `0.1.0`。
