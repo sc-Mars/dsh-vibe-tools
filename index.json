@@ -153,6 +153,16 @@
             "commit": "441687d599c7b0781115b5e77f7d6539b9eae50d",
             "path": "dsh-cost-lens"
           }
+        },
+        {
+          "version": "0.6.2",
+          "publishTimestamp": 1798264475,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/sc-Mars/dsh-vibe-tools",
+            "commit": "0241288a2e95267f3af96e0596f21f76d6093b54",
+            "path": "dsh-cost-lens"
+          }
         }
       ]
     }
