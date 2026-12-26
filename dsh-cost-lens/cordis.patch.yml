@@ -1,0 +1,3 @@
+- insert:
+    - id: context-cost-panel
+      name: 'dsh-cost-lens'

@@ -8,7 +8,7 @@ DeepSeek Harness（DSH）插件与小工具集合。每个子目录就是一个�
 | --- | --- | --- | --- |
 | 开机自启 | [`dsh-autostart-win/`](dsh-autostart-win/) | 已发布 v0.2.0 | 在「设置 → 通用」里放一个开关：登录 Windows 后自动打开 DeepSeek Harness |
 | 经理模式 | [`dsh-manager-preset/`](dsh-manager-preset/) | 已发布 v0.2.0 | 新增「经理模式」智能体预设：主智能体只拆解、委派、验收与汇总，由子智能体动手执行 |
-| 费用统计 | [`dsh-cost-panel/`](dsh-cost-panel/) | 整理中 | 按 API 渠道统计 token 用量、按 DeepSeek 峰谷价估算费用；会话右上角实时显示花费 |
+| 费用统计 | [`dsh-cost-lens/`](dsh-cost-lens/) | 已发布 v0.6.1 | 按 API 渠道统计 token 用量、按 DeepSeek 峰谷价估算费用；会话右上角实时显示花费 |
 | AI 静默审查 | [`dsh-auto-review-unattended/`](dsh-auto-review-unattended/) | 整理中 | 无人值守版 AI 工具审查：不弹人工审批窗，白名单 / 硬拒 / 审计可配 |
 
 ## 安装方式（四种任选其一）
@@ -48,8 +48,8 @@ https://github.com/sc-Mars/dsh-vibe-tools
 
 ## 最近更新
 
+- 2026-12-26：费用统计 v0.6.1 开源发布为公开插件 dsh-cost-lens（GitHub 源码与插件索引已收录，npm 待发布）：按渠道统计 token 与峰谷费用、会话右上角实时估算（全 / 本会话 / 子代理）；数据目录改为 ~/.dsh/context-cost。
 - 2026-12-26：根 README 精简去重：工具一览合并目录与包名，「代装清单」表删除（改用上表与目录约定推得），安装方式合并为 4 条短说明。
 - 2026-12-26：README 方式四改为指向本文件「Agent 代装指引」章节的免改固定提示词（agent 盘点库内与本地已装后给按钮或单字符选择，前文提过不重问，装完只给精简指导且按热加载结果判断是否重启）。
 - 2026-12-26：经理模式 v0.2.0 同步发布至 npm，npm、GitHub 插件索引与源码三渠道均为 0.2.0，README 安装说明同步更新。
 - 2026-12-26：经理模式 v0.2.0：get_subagent_context 改为内置计算上下文占用与预计压缩线（人设参考区间约 55%~70%），不再依赖上下文洞察插件。
-- 2026-12-26：经理模式 v0.1.2 修正 v0.1.1：恢复依赖上下文洞察（dsh-context）的 contextTimeline，缺插件时提示安装；恢复人设实测经验数字（压缩线约 56.3% 等）；保留 #3 文档澄清。
