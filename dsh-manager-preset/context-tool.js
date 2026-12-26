@@ -1,18 +1,13 @@
 /**
  * Manager-only, read-only view of the context state of the manager's subagents.
  *
- * Data sources (all read-only; the tool never calls a model or mutates a
- * session):
- * - `contextPressure` projection registered by dsh-token-meter. It is readable
- *   for both resident Sessions and observed ReadonlySessionData, so idle /
- *   finished subagents keep their last pressure values. For resident sessions
- *   the `tokenMeter.contextPressure(session)` API is tried first.
- * - `contextTimeline` projection registered by the optional dsh-context
- *   plugin; when absent (clean install) the tool still works from the sources
- *   above plus session events.
- * - Session events: `compaction/summary` counts, last activity time, and the
- *   last `request/header` maxTokens for cold sessions (ReadonlySessionData has
- *   no requestHeader() method).
+ * Occupancy and compaction counts reuse the `contextTimeline` projection
+ * registered by the dsh-context plugin (上下文洞察), so the numbers match its
+ * Context / Fleet panels without re-tokenizing the conversation here.
+ *
+ * Default capability depends on that plugin: without the `contextTimeline`
+ * projection the tool tells the caller to install/enable 上下文洞察（dsh-context）
+ * instead of fabricating estimates from other sources.
  *
  * This module deliberately has no package imports: local link bundles are
  * resolved from their real workspace path, where @deepseek-ai packages are not
@@ -24,18 +19,11 @@ export const inject = ['tools', 'subagents', 'sessions', 'sessionProjections', '
 
 // Same defaults as @deepseek-ai/dsh-compaction-basic and the expected-trigger
 // display in dsh-context. They are estimates: a deployment can configure
-// different ratios, policies, or output reservations, and this tool cannot
-// read the compaction config isolated in the preset group.
+// different ratios, policies, or output reservations.
 const COMPACT_RATIO = 0.8
 const COMPACT_HEADROOM = 65536
 
-const SOURCE_ORDER = ['contextPressure', 'contextTimeline', 'requestHeader', 'sessionEvents']
-const SOURCE_LABELS = {
-  contextPressure: 'contextPressure 投影（tokenMeter）',
-  contextTimeline: 'contextTimeline 投影（dsh-context）',
-  requestHeader: 'request/header 请求头',
-  sessionEvents: '会话事件',
-}
+export const CONTEXT_PLUGIN_HINT = '未检测到上下文洞察插件（dsh-context）的 contextTimeline 投影，请安装并启用「上下文洞察」插件后重试'
 
 function finiteNumber(value) {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
@@ -85,33 +73,20 @@ function lastEventTime(events) {
   return undefined
 }
 
-function lastHeaderMaxTokens(events) {
-  for (let index = events.length - 1; index >= 0; index -= 1) {
-    const event = events[index]
-    if (event?.type !== 'request/header') continue
-    const maxTokens = finiteNumber(event?.data?.header?.config?.maxTokens)
-    if (maxTokens !== undefined) return maxTokens
-  }
-  return undefined
-}
-
-function readProjection(ctx, session, key) {
+function readTimeline(ctx, session) {
   try {
-    const snapshot = ctx.sessionProjections.getProjections(session, [key])
-    return snapshot?.values?.[key]
+    const snapshot = ctx.sessionProjections.getProjections(session, ['contextTimeline'])
+    return snapshot?.values?.contextTimeline
   } catch {
     return undefined
   }
 }
 
 async function readChildContext(ctx, child, signal) {
-  const sources = new Set()
-  const childName = child.path ?? child.name ?? child.label ?? child.id
   let session = ctx.sessions.get(child.id)
-  const resident = session !== undefined
   let observation
   try {
-    if (!resident) {
+    if (session === undefined) {
       observation = await ctx.sessionQuery.observeSession(child.id, {
         projectionMode: 'all',
         signal,
@@ -119,89 +94,56 @@ async function readChildContext(ctx, child, signal) {
       session = observation.data
     }
 
-    // observation.events is available on observed sessions; resident Sessions
-    // expose snapshotEvents(). Either call can throw, which falls into catch.
-    const events = observation?.events ?? session.snapshotEvents()
+    const events = session.snapshotEvents()
+    const timeline = readTimeline(ctx, session)
+    const eventCompactions = countCompactions(events)
+    const lastTime = lastEventTime(events)
+    const idleMs = lastTime === undefined ? undefined : Date.now() - lastTime
 
-    const timeline = readProjection(ctx, session, 'contextTimeline')
-    const pressure = readProjection(ctx, session, 'contextPressure')
-
-    let meterPressure
-    if (resident) {
-      try {
-        meterPressure = ctx.tokenMeter?.contextPressure?.(session)
-      } catch {
-        // Fall back to the contextPressure projection below.
-        meterPressure = undefined
+    // 默认能力依赖上下文洞察（dsh-context）的 contextTimeline 投影。
+    // 缺少该投影时不使用其它投影拼凑数值，而是明确提示安装/启用插件。
+    if (timeline === undefined) {
+      return {
+        row: {
+          name: child.path ?? child.name ?? child.label ?? child.id,
+          activity: child.activity,
+          compactions: eventCompactions,
+          idleMs,
+          unavailable: true,
+          needsContextPlugin: true,
+        },
       }
     }
 
-    // Used-token priority: resident tokenMeter pressureTokens, then the
-    // projection's projectedTokens / pressureTokens, then timeline totals.
-    const meterTokens = finiteNumber(meterPressure?.pressureTokens)
-    const projectedTokens = finiteNumber(pressure?.projectedTokens)
-    const pressureTokens = finiteNumber(pressure?.pressureTokens)
-    const timelineTotal = finiteNumber(timeline?.current?.total)
-    let usedTokens
-    if (meterTokens !== undefined) usedTokens = meterTokens
-    else if (projectedTokens !== undefined) usedTokens = projectedTokens
-    else if (pressureTokens !== undefined) usedTokens = pressureTokens
-    else if (timelineTotal !== undefined) usedTokens = timelineTotal
-
-    const meterWindow = finiteNumber(meterPressure?.contextWindow)
-    const projectionWindow = finiteNumber(pressure?.contextWindow)
-    const timelineWindow = finiteNumber(timeline?.contextWindow)
-    const contextWindow = meterWindow ?? projectionWindow ?? timelineWindow
-
-    if (meterTokens !== undefined || meterWindow !== undefined
-      || projectedTokens !== undefined || pressureTokens !== undefined || projectionWindow !== undefined) {
-      sources.add('contextPressure')
-    }
-    const timelineMaxOutput = finiteNumber(timeline?.maxOutputTokens)
-    const timelineCompactions = finiteNumber(timeline?.counts?.compactions)
-    if (timelineTotal !== undefined || timelineWindow !== undefined
-      || timelineMaxOutput !== undefined || timelineCompactions !== undefined) {
-      sources.add('contextTimeline')
+    let pressure
+    if (ctx.sessions.get(child.id) !== undefined) {
+      try {
+        pressure = ctx.tokenMeter?.contextPressure?.(session)
+      } catch {
+        // Fall back to contextTimeline below.
+      }
     }
 
-    // maxOutputTokens: timeline first, then the resident requestHeader() API,
-    // then the last request/header event (cold ReadonlySessionData has no
-    // requestHeader() method). The requestHeader source is only recorded when
-    // the compact line it feeds is actually rendered below.
-    const header = typeof session.requestHeader === 'function' ? session.requestHeader() : undefined
-    const headerMaxTokens = finiteNumber(header?.config?.maxTokens)
-    const eventHeaderMaxTokens = lastHeaderMaxTokens(events)
-    const maxOutputTokens = timelineMaxOutput ?? headerMaxTokens ?? eventHeaderMaxTokens
-
+    const usedTokens = finiteNumber(pressure?.projectedTokens)
+      ?? finiteNumber(pressure?.pressureTokens)
+      ?? finiteNumber(timeline?.current?.total)
+    // 窗口与输出预留优先取 contextTimeline，与上下文洞察面板的预计压缩线同源同口径。
+    const contextWindow = finiteNumber(timeline?.contextWindow)
+      ?? finiteNumber(pressure?.contextWindow)
     const usagePercent = usedTokens !== undefined && contextWindow !== undefined && contextWindow > 0
       ? Math.round((usedTokens / contextWindow) * 1000) / 10
       : undefined
 
+    const header = typeof session.requestHeader === 'function' ? session.requestHeader() : undefined
+    const maxOutputTokens = finiteNumber(timeline?.maxOutputTokens)
+      ?? finiteNumber(header?.config?.maxTokens)
     const compactAtPercent = estimateAutoCompactPercent(contextWindow, maxOutputTokens)
 
-    let compactions
-    if (timelineCompactions !== undefined) {
-      compactions = timelineCompactions
-    } else {
-      compactions = countCompactions(events)
-      sources.add('sessionEvents')
-    }
-    const lastTime = lastEventTime(events)
-    const idleMs = lastTime === undefined ? undefined : Date.now() - lastTime
-    if (lastTime !== undefined) sources.add('sessionEvents')
-
-    // Unavailable only when every context data source is absent. Event stats
-    // (compactions / idle time) may still be available and are rendered.
-    const unavailable = timeline === undefined && meterPressure === undefined && pressure === undefined
-    if (!unavailable && compactAtPercent !== undefined
-      && timelineMaxOutput === undefined
-      && (headerMaxTokens !== undefined || eventHeaderMaxTokens !== undefined)) {
-      sources.add('requestHeader')
-    }
+    const compactions = finiteNumber(timeline?.counts?.compactions) ?? eventCompactions
 
     return {
       row: {
-        name: childName,
+        name: child.path ?? child.name ?? child.label ?? child.id,
         activity: child.activity,
         usagePercent,
         usedTokens,
@@ -209,18 +151,18 @@ async function readChildContext(ctx, child, signal) {
         compactions,
         idleMs,
         compactAtPercent,
-        unavailable,
-        sources: [...sources],
+        unavailable: false,
+        needsContextPlugin: false,
       },
     }
   } catch (error) {
     return {
       row: {
-        name: childName,
+        name: child.path ?? child.name ?? child.label ?? child.id,
         activity: child.activity,
         unavailable: true,
+        needsContextPlugin: false,
         error: error instanceof Error ? error.message : String(error),
-        sources: [],
       },
     }
   } finally {
@@ -235,9 +177,18 @@ async function readChildContext(ctx, child, signal) {
 export function formatRow(row) {
   const status = row.activity === 'running' ? '运行中' : row.activity === 'inactive' ? '空闲' : String(row.activity ?? '未知')
   const parts = [`- ${row.name}：${status}`]
+  if (row.needsContextPlugin) {
+    parts.push(CONTEXT_PLUGIN_HINT)
+    if (row.compactions !== undefined) parts.push(`已压缩 ${row.compactions} 次`)
+    if (row.idleMs !== undefined) parts.push(`距上次活动：${formatIdle(row.idleMs)}`)
+    return parts.join('；')
+  }
   if (row.unavailable) {
-    parts.push(row.error ? `上下文数据暂不可用（${row.error}）` : '上下文数据暂不可用')
-  } else if (row.usagePercent !== undefined && row.usedTokens !== undefined && row.contextWindow !== undefined) {
+    parts.push('上下文数据暂不可用')
+    if (row.error) parts.push(`(${row.error})`)
+    return parts.join('；')
+  }
+  if (row.usagePercent !== undefined && row.usedTokens !== undefined && row.contextWindow !== undefined) {
     parts.push(`使用率 ${row.usagePercent}%（${formatTokens(row.usedTokens)}/${formatTokens(row.contextWindow)}）`)
   } else if (row.usagePercent !== undefined) {
     parts.push(`使用率 ${row.usagePercent}%`)
@@ -246,32 +197,32 @@ export function formatRow(row) {
   }
   if (row.compactions !== undefined) parts.push(`已压缩 ${row.compactions} 次`)
   if (row.idleMs !== undefined) parts.push(`距上次活动：${formatIdle(row.idleMs)}`)
-  if (!row.unavailable && row.compactAtPercent !== undefined) parts.push(`预计压缩线 ${row.compactAtPercent}%`)
+  if (row.compactAtPercent !== undefined) parts.push(`预计压缩线 ${row.compactAtPercent}%`)
   return parts.join('；')
 }
 
 export function renderRows(rows) {
   if (rows.length === 0) return '暂无子代理。'
-  const usedSources = new Set()
-  for (const row of rows) {
-    for (const source of row.sources ?? []) usedSources.add(source)
-  }
-  const sources = SOURCE_ORDER.filter((source) => usedSources.has(source))
-  const header = sources.length === 0
-    ? '子代理上下文（只读）：'
-    : `子代理上下文（只读；数据来源：${sources.map((source) => SOURCE_LABELS[source]).join('、')}）：`
-  return [
-    header,
+  const missing = rows.filter((row) => row.needsContextPlugin).length
+  const hasTimeline = rows.some((row) => !row.needsContextPlugin && !row.unavailable)
+  const lines = [
+    hasTimeline
+      ? '子代理上下文（只读，来自上下文洞察的 contextTimeline）：'
+      : '子代理上下文（只读）：',
     ...rows.map(formatRow),
-    '说明：使用率与压缩线是估算；压缩线按默认 0.8/65536（比例 0.8、预留 65536 token）估算，实际部署若改过压缩比例/预留/策略，以实际为准。',
-  ].join('\n')
+    '说明：使用率与预计压缩线来自上下文洞察（dsh-context）的 contextTimeline 估算；压缩线取决于当前模型、输出预留和压缩配置，以工具/面板为准。',
+  ]
+  if (missing > 0) {
+    lines.push(`提示：有 ${missing} 个子代理缺少上下文洞察（dsh-context）的 contextTimeline 投影；请安装并启用「上下文洞察」插件后重试。`)
+  }
+  return lines.join('\n')
 }
 
 export function apply(ctx) {
   ctx.tools.register({
     name: 'get_subagent_context',
     host: 'independent',
-    description: '只读查看你名下子代理的上下文使用率、累计上下文压缩次数、空闲时长和预计自动压缩线。数据来自 contextPressure 压力投影（运行中与空闲/观察会话均可读）、会话事件（压缩次数、最后活动时间、冷会话请求头）与 request/header；安装 dsh-context 时补充 contextTimeline 投影，输出抬头按实际来源标注。用于决定复用旧子代理还是换新；不调用模型，也不修改会话。',
+    description: '只读查看你名下子代理的上下文使用率、累计上下文压缩次数、空闲时长和预计自动压缩线。数据来自上下文洞察插件（dsh-context）的 contextTimeline 投影；未安装或未启用该插件时会提示安装。用于决定复用旧子代理还是换新；不调用模型，也不修改会话。',
     parameters: { type: 'object', properties: {} },
     output: {
       schema: { type: 'string' },

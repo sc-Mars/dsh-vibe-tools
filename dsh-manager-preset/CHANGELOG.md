@@ -1,5 +1,13 @@
 # CHANGELOG — dsh-manager-preset
 
+## 0.1.2 — 2026-12-26
+
+- 纠正 0.1.1 的过度降级（用户反馈）：`get_subagent_context` 恢复为依赖上下文洞察插件（`dsh-context`）的 `contextTimeline` 投影；使用率、窗口、输出预留与压缩次数优先取投影数据，与上下文洞察面板同源，不再用 `contextPressure` / 会话事件 / 请求头拼凑替代数值。
+- 未安装或未启用上下文洞察插件时，工具行与页脚明确提示安装/启用「上下文洞察」（`dsh-context`）插件，只保留会话事件中的已压缩次数与空闲时长；不再输出误导性的降级预计压缩线。
+- 恢复经理人设中的实测经验数字与说明：上下文洞察显示的预计压缩线约 56.3%（来自本机上下文洞察面板实测；随模型/输出预留/配置而变，以工具/面板为准），以及旧子代理缓存约一天后首轮未命中的经验描述（同时保留官方保守口径与实际为准的限定）。实际使用反馈优先保留。
+- 保留 0.1.1 对 issue #3 的澄清：README 与 `cordis.patch.yml` 注释说明经理预设有意不挂载 `tool-subagent-fork`、`workflow-ptc`、`tool-workflow`，配置不变。
+- 更新 `test/context-tool.test.mjs`：覆盖 contextTimeline 存在时的使用率/预计压缩线 56.3% 与抬头、缺插件时的安装提示与无降级数值、人设经验数字防回归。
+
 ## 0.1.1 — 2026-12-26
 
 - 修复 issue #1：空闲 / 已结束的子代理不再整行显示“上下文数据暂不可用”。`get_subagent_context` 现在对常驻会话与观察到的只读会话都读取 `contextPressure` 投影（常驻会话仍优先尝试 `tokenMeter.contextPressure`），并结合会话事件（压缩次数、最后活动时间、冷会话 `request/header` 请求头中的 maxTokens）与可选的 `contextTimeline` 投影；所有数据源都缺失时才标记不可用，且仍会输出已读到的压缩次数与空闲时长。输出抬头改为按本行实际使用的数据来源并集显示，未安装 dsh-context 时不再误称来自 `contextTimeline`。

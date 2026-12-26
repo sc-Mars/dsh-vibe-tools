@@ -2,7 +2,7 @@
 
 DeepSeek Harness（DSH）插件与小工具集合。每个子目录都是一个可以单独安装的 DSH 插件（bundle）。
 
-> 已上线：开机自启 v0.2.0（npm 与插件索引均已发布）、经理模式 v0.1.1（GitHub 插件索引与源码已发布；npm 包同步待维护者操作，npm 上当前为 0.1.0）；费用统计、AI 静默审查整理中。
+> 已上线：开机自启 v0.2.0（npm 与插件索引均已发布）、经理模式 v0.1.2（GitHub 插件索引与源码已发布；npm 当前为 0.1.0）；费用统计、AI 静默审查整理中。
 
 ## 工具一览
 
@@ -10,7 +10,7 @@ DeepSeek Harness（DSH）插件与小工具集合。每个子目录都是一个�
 | --- | --- | --- | --- |
 | 开机自启 | [`dsh-autostart-win/`](dsh-autostart-win/) | 已发布 v0.2.0 | 在「设置 → 通用」里放一个开关：登录 Windows 后自动打开 DeepSeek Harness |
 | 费用统计 | [`dsh-cost-panel/`](dsh-cost-panel/) | 整理中 | 按 API 渠道统计 token 用量、按 DeepSeek 峰谷价估算费用；会话右上角实时显示花费 |
-| 经理模式 | [`dsh-manager-preset/`](dsh-manager-preset/) | 已发布 v0.1.1 | 新增「经理模式」智能体预设：主智能体只拆解、委派、验收与汇总，由子智能体动手执行 |
+| 经理模式 | [`dsh-manager-preset/`](dsh-manager-preset/) | 已发布 v0.1.2 | 新增「经理模式」智能体预设：主智能体只拆解、委派、验收与汇总，由子智能体动手执行 |
 | AI 静默审查 | [`dsh-auto-review-unattended/`](dsh-auto-review-unattended/) | 整理中 | 无人值守版 AI 工具审查：不弹人工审批窗，白名单 / 硬拒 / 审计可配 |
 
 ## 安装方式（三种任选其一）
@@ -34,7 +34,7 @@ DeepSeek Harness（DSH）插件与小工具集合。每个子目录都是一个�
 dsh-autostart-win
 ```
 
-**经理模式**（当前 v0.1.1）
+**经理模式**（当前 v0.1.2）
 
 ```text
 dsh-manager-preset
@@ -42,7 +42,7 @@ dsh-manager-preset
 
 > 提示：npm 走公共 npm 源，通常最稳；如果所在网络或代理导致 npm 拉取失败，再换方式二或方式三试试。
 >
-> 经理模式若 npm 上暂未出现 0.1.1（维护者尚未同步发布），可先用方式二或方式三安装。
+> 经理模式若 npm 上暂未出现 0.1.2（维护者尚未同步发布），可先用方式二或方式三安装。
 
 ### 方式二：GitHub 子目录地址（复制粘贴即从 GitHub 下载）
 
@@ -91,7 +91,7 @@ https://github.com/sc-Mars/dsh-vibe-tools
 
 ## 最近更新
 
-- 2026-12-26：经理模式 v0.1.1 发布：修复 GitHub issue #1–#3（空闲子代理也能读上下文；人设移除写死的压缩线和缓存经验数字；README 补齐相对 standard 未挂载的工具说明）。
+- 2026-12-26：经理模式 v0.1.2 修正 v0.1.1：恢复依赖上下文洞察（dsh-context）的 contextTimeline，缺插件时提示安装；恢复人设实测经验数字（压缩线约 56.3% 等）；保留 #3 文档澄清。
 - 2026-12-25：README 新增三种安装方式速查（npm 包名 / GitHub 子目录地址 / 插件索引源，均带一键复制块与选型提示）；经理模式 0.1.0 已发布 npm，各插件 README 同步更新安装说明。
 - 2026-12-25：AGENTS.md 收紧发布规范：补发版自检命令、tag 指向代码提交、CI 红了也要再改「最近更新」、首版发布后做安装验证。
 - 2026-12-25：经理模式 README 许可链接改指仓库根 LICENSE，package.json 补文件尾换行。
