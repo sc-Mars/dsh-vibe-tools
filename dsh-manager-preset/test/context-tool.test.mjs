@@ -1,5 +1,5 @@
 /**
- * 回归测试：get_subagent_context 依赖上下文洞察插件（dsh-context）的 contextTimeline。
+ * 回归测试：get_subagent_context 由经理模式内置计算，不依赖第三方上下文投影。
  *
  * 零第三方依赖，使用 node:test + node:assert/strict。
  * 运行：node --test dsh-manager-preset/test/context-tool.test.mjs
@@ -9,74 +9,84 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { apply, estimateAutoCompactPercent, renderRows } from '../context-tool.js'
+import { apply, estimateAutoCompactPercent, foldSessionEvents, renderRows } from '../context-tool.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const pluginDir = path.resolve(here, '..')
 const NOW = Date.now()
 
-function makeEvents() {
-  return [
-    { type: 'compaction/summary', time: NOW - 120_000 },
-    {
-      type: 'request/header',
-      time: NOW - 120_000,
-      data: { header: { config: { maxTokens: 393_216 } } },
-    },
-  ]
+function textOf(size) {
+  return 'a'.repeat(size)
 }
 
-function makeTimeline(overrides = {}) {
-  return {
-    ok: true,
-    model: 'deepseek-flash',
-    contextWindow: 1_048_576,
-    maxOutputTokens: 393_216,
-    current: { total: 214_000 },
-    counts: { compactions: 0 },
-    ...overrides,
+// Build a realistic session event log; optional compaction replaces old nodes with a summary.
+function buildEvents(options = {}) {
+  const maxTokens = options.maxTokens ?? 393_216
+  const events = [
+    { type: 'request/context', seq: 0, time: NOW - 200_000, data: { provider: 'p', model: 'm', contextWindow: 1_048_576 } },
+    { type: 'request/header', seq: 1, time: NOW - 199_000, data: { header: { tools: [{ name: 'read', description: textOf(40) }], config: { model: 'm', maxTokens } } } },
+    { type: 'system/message', seq: 2, time: NOW - 198_000, data: { message: { role: 'system', content: [{ type: 'text', text: textOf(400) }] } } },
+    { type: 'user/message', seq: 3, time: NOW - 190_000, data: { role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: textOf(4000) }] } },
+    { type: 'assistant/message', seq: 4, time: NOW - 180_000, data: { turn: 1, step: 1, message: { role: 'assistant', content: [{ type: 'tool-call', name: 'read', arguments: '{"path":"a.js"}' }] } } },
+    { type: 'tool/call', seq: 5, time: NOW - 179_000, data: { callId: 'c1', name: 'read' } },
+    { type: 'tool/result', seq: 6, time: NOW - 178_000, data: { message: { role: 'tool', source: { kind: 'tool', callId: 'c1' }, content: [{ type: 'text', text: textOf(8000) }] } } },
+  ]
+  if (options.withCompaction) {
+    events.push(
+      { type: 'compaction/summary', seq: 7, time: NOW - 150_000, data: { shadowedSeqs: [2, 3, 4, 6], shadowedTokenCount: 9999 } },
+      { type: 'user/message', seq: 8, time: NOW - 149_000, surfaceOp: { op: 'replace', startSeq: 2, endSeq: 6 }, data: { role: 'user', source: { kind: 'compaction' }, content: [{ type: 'text', text: textOf(400) }] } },
+    )
   }
+  if (options.withPrune) {
+    events.push(
+      { type: 'compaction/prune', seq: 9, time: NOW - 130_000, data: { shadowedSeqs: [6], shadowedTokenCount: 100 } },
+      { type: 'tool/result', seq: 10, time: NOW - 129_000, surfaceOp: { op: 'replace', startSeq: 6, endSeq: 6 }, data: { message: { role: 'tool', source: { kind: 'tool', callId: 'c1' }, content: [{ type: 'text', text: textOf(40) }] } } },
+    )
+  }
+  return events
 }
 
 function createHarness(options = {}) {
   const registered = []
-  const events = options.events ?? makeEvents()
-  const state = {
-    projections: options.projections === undefined ? { contextTimeline: makeTimeline() } : options.projections,
-    disposeCount: 0,
-  }
+  const eventsById = options.eventsById ?? { c1: buildEvents(options.eventOptions ?? {}) }
+  const state = { disposeCount: 0, observed: 0, usedLiveIds: [] }
 
   const ctx = {
     tools: { register: (def) => registered.push(def) },
     subagents: {
       rootOf: () => ({ id: 'manager-root' }),
-      listDescendants: async () => options.children ?? [
-        { kind: 'child', id: 'c1', name: '子代理甲', activity: 'inactive' },
-      ],
+      listDescendants: async () => options.children ?? [{ kind: 'child', id: 'c1', name: '子代理甲', activity: 'inactive' }],
     },
     sessions: {
-      get: () => undefined,
+      get: (id) => options.liveSessions?.[id],
     },
+    // 刻意不提供 sessionProjections：若代码仍读取第三方投影会直接抛错，证明彻底解耦。
     sessionQuery: {
-      observeSession: async () => ({
-        data: {
-          id: 'c1',
-          snapshotEvents: () => events,
-        },
-        dispose() {
-          state.disposeCount += 1
-        },
-      }),
-    },
-    sessionProjections: {
-      getProjections: (_subject, keys) => {
-        const values = {}
-        for (const key of keys) {
-          if (Object.hasOwn(state.projections, key)) values[key] = state.projections[key]
+      observeSession: async (id) => {
+        state.observed += 1
+        if (options.failObserve) throw new Error('观察失败')
+        const events = eventsById[id] ?? []
+        return {
+          data: {
+            id,
+            snapshotEvents: () => events,
+          },
+          dispose() {
+            state.disposeCount += 1
+          },
         }
-        return { values }
       },
     },
+  }
+
+  if (options.withTokenMeter !== false) {
+    ctx.tokenMeter = {
+      contextPressure: (session) => {
+        state.usedLiveIds.push(session.id)
+        if (options.throwTokenMeter) throw new Error('tokenMeter unavailable')
+        return options.pressure ?? { pressureTokens: 400_000, contextWindow: 1_048_576 }
+      },
+    }
   }
 
   apply(ctx)
@@ -84,63 +94,122 @@ function createHarness(options = {}) {
   assert.equal(tool.name, 'get_subagent_context')
 
   async function run() {
-    return tool.execute({}, {
-      agent: { id: 'manager' },
-      signal: new AbortController().signal,
-    })
+    return tool.execute({}, { agent: { id: 'manager' }, signal: new AbortController().signal })
   }
 
   return { ctx, tool, run, state }
 }
 
-test('压缩线公式与上下文洞察一致：1MiB 窗口 + 393216 输出预留 → 56.3%', () => {
+test('压缩线公式：1MiB + 393216 输出预留 → 56.3%；+ 256000 → 69.3%；预算不足不输出', () => {
   assert.equal(estimateAutoCompactPercent(1_048_576, 393_216), 56.3)
+  assert.equal(estimateAutoCompactPercent(1_048_576, 256_000), 69.3)
+  assert.equal(estimateAutoCompactPercent(100_000, 90_000), undefined)
+  assert.equal(estimateAutoCompactPercent(undefined, 1000), undefined)
+  assert.equal(estimateAutoCompactPercent(0, 1000), undefined)
 })
 
-test('有 contextTimeline 时：空闲子代理可读，使用率/压缩线与上下文洞察面板同源', async () => {
-  const { run } = createHarness()
-  const output = await run()
-
-  assert.match(output, /子代理上下文（只读，来自上下文洞察的 contextTimeline）：/)
-  assert.match(output, /子代理甲：空闲/)
-  assert.match(output, /使用率 20\.4%（214k\/1\.05M）/)
-  assert.match(output, /已压缩 0 次/)
-  assert.match(output, /距上次活动：2分钟前/)
-  assert.match(output, /预计压缩线 56\.3%/)
-  assert.doesNotMatch(output, /请安装并启用「上下文洞察」/)
+test('插件声明：inject 不包含第三方投影服务', () => {
+  // 源码与注入表均不应再引用第三方投影键名。
+  const source = readFileSync(path.join(pluginDir, 'context-tool.js'), 'utf8')
+  assert.doesNotMatch(source, /contextTimeline/)
+  assert.doesNotMatch(source, /sessionProjections/)
 })
 
-test('缺 contextTimeline 时：提示安装上下文洞察插件，不拼凑降级数值', async () => {
-  const { run } = createHarness({ projections: {} })
+test('冷会话内置折叠：无第三方投影时也能算出使用率、压缩次数与 56.3% 压缩线', async () => {
+  const { run, state } = createHarness()
   const output = await run()
 
+  assert.equal(state.observed, 1)
+  assert.equal(state.disposeCount, 1, '只读观察句柄必须释放')
   assert.match(output, /子代理上下文（只读）：/)
-  assert.match(output, /未检测到上下文洞察插件（dsh-context）的 contextTimeline 投影/)
-  assert.match(output, /请安装并启用「上下文洞察」插件后重试/)
-  assert.match(output, /已压缩 1 次/)
-  assert.match(output, /距上次活动/)
-  assert.doesNotMatch(output, /使用率 \d/)
-  assert.doesNotMatch(output, /预计压缩线 \d/)
-  assert.doesNotMatch(output, /69\.3%/)
-  assert.match(output, /有 1 个子代理缺少上下文洞察/)
+  assert.match(output, /子代理甲：空闲/)
+  assert.match(output, /使用率 [\d.]+%（/)
+  assert.match(output, /已压缩 0 次/)
+  assert.match(output, /距上次活动：/)
+  assert.match(output, /预计压缩线 56\.3%/)
+  assert.doesNotMatch(output, /上下文洞察|请安装/)
+  assert.doesNotMatch(output, /请安装并启用/)
+})
+
+test('冷会话压缩替换：被压缩消息不再计入当前占用，压缩次数只计 summary', () => {
+  const before = foldSessionEvents(buildEvents({}))
+  const after = foldSessionEvents(buildEvents({ withCompaction: true }))
+  const afterPruneOnly = foldSessionEvents(buildEvents({ withPrune: true }))
+
+  assert.ok(after.usedTokens < before.usedTokens, `压缩后占用应下降：${after.usedTokens} < ${before.usedTokens}`)
+  assert.equal(after.compactions, 1)
+  assert.equal(afterPruneOnly.compactions, 0, 'compaction/prune 不应计入压缩次数')
+  assert.equal(after.contextWindow, 1_048_576)
+  assert.equal(after.maxOutputTokens, 393_216)
+})
+
+test('冷会话裁剪替换：工具结果裁剪后占用下降，系统提示替换不重复累计', () => {
+  const base = foldSessionEvents(buildEvents({}))
+  const pruned = foldSessionEvents(buildEvents({ withPrune: true }))
+  assert.ok(pruned.usedTokens < base.usedTokens)
+
+  const sysEvents = [
+    { type: 'system/message', seq: 1, time: NOW, surfaceOp: { op: 'append' }, data: { message: { content: [{ type: 'text', text: textOf(400) }] } } },
+    { type: 'system/message', seq: 2, time: NOW, surfaceOp: { op: 'replace', startSeq: 1, endSeq: 1 }, data: { message: { content: [{ type: 'text', text: textOf(40) }] } } },
+  ]
+  const folded = foldSessionEvents(sysEvents)
+  assert.equal(folded.usedTokens, Math.ceil(40 / 4) + 4)
+})
+
+test('输出预留为 256000 时冷会话显示 69.3% 压缩线', async () => {
+  const { run } = createHarness({ eventOptions: { maxTokens: 256_000 } })
+  const output = await run()
+  assert.match(output, /预计压缩线 69\.3%/)
+})
+
+test('实时会话：优先使用 tokenMeter 压力值；tokenMeter 抛错时退回事件折叠估算', async () => {
+  const liveSession = { id: 'c1', snapshotEvents: () => buildEvents({ withCompaction: true }) }
+  const { run, state } = createHarness({ liveSessions: { c1: liveSession } })
+  const output = await run()
+  assert.deepEqual(state.usedLiveIds, ['c1'])
+  assert.equal(state.observed, 0, '在线会话不应走冷会话观察')
+  assert.match(output, /使用率 38\.1%（400k\/1\.05M）/)
+  assert.match(output, /预计压缩线 56\.3%/)
+
+  const fallback = createHarness({ liveSessions: { c1: liveSession }, throwTokenMeter: true })
+  const out2 = await fallback.run()
+  assert.match(out2, /使用率 [\d.]+%（/)
+  assert.match(out2, /预计压缩线 56\.3%/)
+})
+
+test('全新子代理尚无请求上下文时仍显示状态与压缩次数，不提示安装插件', async () => {
+  const { run } = createHarness({ eventsById: { c1: [] } })
+  const output = await run()
+  assert.match(output, /子代理甲：空闲；使用率未知；已压缩 0 次/)
+  assert.doesNotMatch(output, /请安装|上下文洞察/)
+})
+
+test('观察失败：行级兜底报错且不抛出整个工具', async () => {
+  const { run } = createHarness({ failObserve: true })
+  const output = await run()
+  assert.match(output, /上下文数据暂不可用/)
+  assert.match(output, /观察失败/)
 })
 
 test('无子代理时返回提示，renderRows 仍可独立调用', () => {
   assert.equal(renderRows([]), '暂无子代理。')
 })
 
-test('人设保留本机实测经验数字（56.3% 压缩线与缓存经验）', () => {
+test('人设保留实测经验参考数字，但改为引用内置工具而非上下文洞察', () => {
   const patch = readFileSync(path.join(pluginDir, 'cordis.patch.yml'), 'utf8')
-  assert.match(patch, /预计压缩线当前模型约 56\.3%/)
+  assert.match(patch, /参考值约 55%~70%/)
+  assert.match(patch, /get_subagent_context 给出的预计压缩线/)
   assert.match(patch, /实际经验中约一天后首轮未命中/)
   assert.match(patch, /长期不用通常几小时到几天清空/)
-  assert.doesNotMatch(patch, /没有固定数字/)
+  assert.doesNotMatch(patch, /上下文洞察显示的/)
 })
 
-test('README 说明上下文工具依赖上下文洞察插件并在缺失时提示安装', () => {
+test('README 说明内置计算、不依赖第三方上下文插件，并标明当前版本 0.2.0', () => {
   const readme = readFileSync(path.join(pluginDir, 'README.md'), 'utf8')
-  assert.match(readme, /dsh-context/)
-  assert.match(readme, /contextTimeline/)
-  assert.match(readme, /提示安装/)
-  assert.doesNotMatch(readme, /可选增强/)
+  assert.match(readme, /0\.2\.0/)
+  assert.match(readme, /内置计算/)
+  assert.match(readme, /不依赖上下文洞察/)
+  assert.doesNotMatch(readme, /contextTimeline/)
+  assert.match(readme, /bowenliang123/)
+  assert.match(readme, /Apache License 2\.0|Apache-2\.0/)
 })

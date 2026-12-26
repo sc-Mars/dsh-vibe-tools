@@ -1,6 +1,6 @@
 {
   "name": "dsh-manager-preset",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "type": "module",
   "description": "经理模式智能体预设：主智能体只拆解、委派、验收与汇总，子智能体按任务选择非经理模式执行。",
   "license": "MIT",

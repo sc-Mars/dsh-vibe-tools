@@ -1,5 +1,18 @@
 # CHANGELOG — dsh-manager-preset
 
+## 0.2.0 — 2026-12-26
+
+- `get_subagent_context` 不再依赖上下文洞察插件（`dsh-context`）或其投影：删除对 `sessionProjections` 的注入与对第三方投影的读取，移除「请安装并启用上下文洞察」的提示分支；未安装上下文洞察插件时也能正常返回使用率、压缩次数与预计压缩线。
+- 插件内置上下文估算（独立重写，公式口径参考 Apache-2.0 许可的 `dsh-context` 项目，详见 README「许可与第三方致谢」）：
+  - 上下文占用：实时常驻会话优先取 DSH 内置 `tokenMeter.contextPressure` 压力值；冷会话或压力缺席时，直接折叠会话事件（`request/header` 工具 schema、系统消息、用户/开发者/助手消息、工具结果），按 `surfaceOp.replace`、`compaction/summary` 与 `compaction/prune` 的 `shadowedSeqs` 维护当前 surface 占用，避免压缩或裁剪后重复累计。
+  - 上下文窗口：优先取会话 `request/context` 事件的 `contextWindow`，缺席时退回 `tokenMeter` 的窗口值。
+  - 输出预留：从事件中的最近 `request/header.config.maxTokens` 读取（冷会话同样适用，不再只依赖 `session.requestHeader()` 方法），其次尝试实时会话请求头访问器。
+  - 预计自动压缩线：内置实现 `min(floor(窗口 × 0.8), 窗口 − 输出预留 − 65536) ÷ 窗口`（例如 1MiB 窗口 + 393216 输出预留 → 56.3%，+ 256000 输出预留 → 69.3%）。
+  - 压缩次数：按 `compaction/summary` 事件计数（与原有口径一致，`compaction/prune` 裁剪不计入压缩次数）；冷会话仍返回压缩次数与空闲时长，观察句柄始终在 `finally` 中释放。
+- 人设文案更新：经理人设中的压缩线提示改为引用 `get_subagent_context` 工具返回的预计压缩线，保留参考区间「约 55%~70%（随模型窗口、输出预留与配置而变）」的实测参考说明，不再写成「上下文洞察显示」。
+- 明确不内置网页端 `/context` 看板弹窗命令：该命令属于上下文洞察插件的浏览器 UI；需要完整看板时用户可自行安装上下文洞察插件，与本插件互不冲突。
+- 测试：`test/context-tool.test.mjs` 改为覆盖内置估算公式、实时/冷会话读取、压缩与裁剪后的 surface 替换、系统消息替换、56.3% 与 69.3% 压缩线、无 `sessionProjections` 环境下运行、文档与人设防回归。
+
 ## 0.1.2 — 2026-12-26
 
 - 纠正 0.1.1 的过度降级（用户反馈）：`get_subagent_context` 恢复为依赖上下文洞察插件（`dsh-context`）的 `contextTimeline` 投影；使用率、窗口、输出预留与压缩次数优先取投影数据，与上下文洞察面板同源，不再用 `contextPressure` / 会话事件 / 请求头拼凑替代数值。

@@ -2,7 +2,7 @@
 
 DeepSeek Harness（DSH）插件与小工具集合。每个子目录都是一个可以单独安装的 DSH 插件（bundle）。
 
-> 已上线：开机自启 v0.2.0（npm 与插件索引均已发布）、经理模式 v0.1.2（GitHub 插件索引与源码已发布；npm 当前为 0.1.0）；费用统计、AI 静默审查整理中。
+> 已上线：开机自启 v0.2.0（npm 与插件索引均已发布）、经理模式 v0.2.0（GitHub 插件索引与源码已发布；npm 尚未同步，当前为 0.1.0；v0.2.0 内置上下文估算、不再依赖上下文洞察）；费用统计、AI 静默审查整理中。
 
 ## 工具一览
 
@@ -10,7 +10,7 @@ DeepSeek Harness（DSH）插件与小工具集合。每个子目录都是一个�
 | --- | --- | --- | --- |
 | 开机自启 | [`dsh-autostart-win/`](dsh-autostart-win/) | 已发布 v0.2.0 | 在「设置 → 通用」里放一个开关：登录 Windows 后自动打开 DeepSeek Harness |
 | 费用统计 | [`dsh-cost-panel/`](dsh-cost-panel/) | 整理中 | 按 API 渠道统计 token 用量、按 DeepSeek 峰谷价估算费用；会话右上角实时显示花费 |
-| 经理模式 | [`dsh-manager-preset/`](dsh-manager-preset/) | 已发布 v0.1.2 | 新增「经理模式」智能体预设：主智能体只拆解、委派、验收与汇总，由子智能体动手执行 |
+| 经理模式 | [`dsh-manager-preset/`](dsh-manager-preset/) | 已发布 v0.2.0 | 新增「经理模式」智能体预设：主智能体只拆解、委派、验收与汇总，由子智能体动手执行 |
 | AI 静默审查 | [`dsh-auto-review-unattended/`](dsh-auto-review-unattended/) | 整理中 | 无人值守版 AI 工具审查：不弹人工审批窗，白名单 / 硬拒 / 审计可配 |
 
 ## 安装方式（三种任选其一）
@@ -91,8 +91,8 @@ https://github.com/sc-Mars/dsh-vibe-tools
 
 ## 最近更新
 
+- 2026-12-26：经理模式 v0.2.0：get_subagent_context 改为内置计算上下文占用与预计压缩线（人设参考区间约 55%~70%），不再依赖上下文洞察插件。
 - 2026-12-26：经理模式 v0.1.2 修正 v0.1.1：恢复依赖上下文洞察（dsh-context）的 contextTimeline，缺插件时提示安装；恢复人设实测经验数字（压缩线约 56.3% 等）；保留 #3 文档澄清。
 - 2026-12-25：README 新增三种安装方式速查（npm 包名 / GitHub 子目录地址 / 插件索引源，均带一键复制块与选型提示）；经理模式 0.1.0 已发布 npm，各插件 README 同步更新安装说明。
 - 2026-12-25：AGENTS.md 收紧发布规范：补发版自检命令、tag 指向代码提交、CI 红了也要再改「最近更新」、首版发布后做安装验证。
 - 2026-12-25：经理模式 README 许可链接改指仓库根 LICENSE，package.json 补文件尾换行。
-- 2026-12-25：开机自启统一更名为 dsh-autostart-win（v0.2.0），目录、包名、索引与 CI 同步更新；旧名 0.1.x 退出索引。
