@@ -119,12 +119,37 @@ https://github.com/sc-Mars/dsh-vibe-tools
 - 一个子目录 = 一个独立插件 bundle；子目录根直接包含 `package.json`（带 `dsh.bundle.patch`）与 `cordis.patch.yml`，安装地址指到这一级。
 - 各插件的配置项、限制与详细说明见各自子目录的 `README.md`；开发、发版与仓库自检规则见 [`AGENTS.md`](AGENTS.md)。
 
+## 发布与维护（维护者）
+
+发版统一走命令包 `scripts/release/release.mjs`（零第三方依赖，Node ≥ 18；**默认 dry-run**，显式 `--apply` 才写文件/提交）：
+
+```sh
+# 1. 发布前检查（仓库自检 / 单测 / 四处版本一致 / 目标 tag 未占用）
+node scripts/release/release.mjs preflight --plugin dsh-cost-lens --version 0.6.3
+
+# 2. 升 package.json、补 CHANGELOG、更新根 README（先看 diff 再加 --apply）
+node scripts/release/release.mjs prepare --plugin dsh-cost-lens --version 0.6.3 --notes-file notes.md
+
+# 3. 提交代码 → 在代码提交上打附注 tag → 追加 index.json → chore 提交（默认只打印一次 push 命令）
+node scripts/release/release.mjs commit --plugin dsh-cost-lens --version 0.6.3 --apply
+git push origin main --tags
+
+# 4. 发布后核对（远端 tag peeled commit / index / README / npm 与 provenance；2 = 外部待核实）
+node scripts/release/release.mjs verify --plugin dsh-cost-lens --version 0.6.3
+```
+
+- tag 固定为 `<插件目录>-v<X.Y.Z>` 的**附注 tag**，指向代码提交；`index.json` 的 `plugins[].versions[]` 只追加不覆盖旧版本条，收录提交另起 `chore: index.json 收录 <plugin> <version>`。
+- npm 发布由 [`.github/workflows/publish.yml`](.github/workflows/publish.yml) 在 tag 推送或手动 `workflow_dispatch`（校验对应 tag 已存在）时执行：先跑仓库门禁，再在插件目录执行 `npm publish --provenance --access public`，走 **OIDC Trusted Publishing**（本地与仓库都不保存 `NPM_TOKEN` 等长效凭据）；npm 已有该版本时幂等跳过并复核；**不做 GitHub Release**。CI 内 npm 需 ≥ 11.5.1，workflow 会先升级 npm。
+- 首次发布前，维护者需在 npmjs.com 对应包（或组织设置）的 **Trusted Publisher** 绑定 GitHub 仓库 `sc-Mars/dsh-vibe-tools` 与 workflow 文件名 `publish.yml`。
+- 已推送的 tag 与已发布版本不改写：不 amend、不 force push；出问题发下一个 patch 版本。
+
 ## 许可
 
 [MIT](LICENSE)
 
 ## 最近更新
 
+- 2026-12-27：新增发布命令包 `scripts/release/release.mjs`（preflight / prepare / commit / verify，默认 dry-run）与 `.github/workflows/publish.yml`（tag / 手动触发，OIDC Trusted Publishing 发布 npm，幂等跳过、不做 GitHub Release）。
 - 2026-12-26：安装方式收敛为三种：方式一 agent 代装；方式二「手动安装」合并 npm 包名与 GitHub 地址两种粘贴内容；方式三改为「一键订阅本库所有插件」（先开启 DSH 内置「自定义插件索引」，再添加本库索引源并手动挑选安装插件）。
 - 2026-12-26：费用统计 v0.6.2（新增隐藏渠道）同步发布至 npm 与 GitHub，根 README 补入 npm 安装入口并更新版本状态。
 - 2026-12-26：根 README 安装区改为完整可直接复制的 npm 包名与 GitHub 地址（去掉需用户自行替换拼接的占位符）并精简 Agent 代装指引。

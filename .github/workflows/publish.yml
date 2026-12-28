@@ -1,0 +1,221 @@
+name: publish
+
+on:
+  push:
+    tags:
+      - '*-v[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+    inputs:
+      plugin:
+        description: '插件目录名（= npm 包名，如 dsh-cost-lens）'
+        required: true
+        type: string
+      version:
+        description: '已打 tag 的版本号（X.Y.Z，不带 v）'
+        required: true
+        type: string
+
+# 只读仓库内容 + OIDC 身份；不做 GitHub Release、不写仓库 commit/tag
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: npm-publish-${{ github.event_name == 'workflow_dispatch' && format('{0}-{1}', inputs.plugin, inputs.version) || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: 发布到 npm（OIDC Trusted Publishing）
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出（含完整历史与 tag，供提交/tag 对账）
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 配置 Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: 升级 npm（Trusted Publishing 需 >= 11.5.1）
+        run: |
+          npm install -g npm@latest
+          npm --version
+
+      - name: 解析并校验发布目标 tag（附注 tag 指向的提交）
+        id: target
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_PLUGIN: ${{ inputs.plugin }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ -z "$INPUT_PLUGIN" ] || [ -z "$INPUT_VERSION" ]; then
+              echo "::error::workflow_dispatch 需要 inputs.plugin 与 inputs.version"
+              exit 1
+            fi
+            TAG="${INPUT_PLUGIN}-v${INPUT_VERSION#v}"
+          else
+            TAG="$REF_NAME"
+          fi
+          if ! [[ "$TAG" =~ ^(dsh-[a-z0-9-]+)-v([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?)$ ]]; then
+            echo "::error::tag 格式不符合 <plugin_dir>-v<X.Y.Z>：$TAG"
+            exit 1
+          fi
+          PLUGIN="${BASH_REMATCH[1]}"
+          VERSION="${BASH_REMATCH[2]}"
+          if ! git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null 2>&1; then
+            git fetch --tags --force origin >/dev/null 2>&1 || true
+          fi
+          if ! git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null 2>&1; then
+            echo "::error::tag ${TAG} 不存在；workflow_dispatch 只能发布已打 tag 的版本"
+            exit 1
+          fi
+          if [ "$(git cat-file -t "refs/tags/${TAG}")" != "tag" ]; then
+            echo "::error::tag ${TAG} 不是附注 tag（annotated tag）"
+            exit 1
+          fi
+          git checkout --detach "${TAG}^{commit}"
+          if [ ! -f "${PLUGIN}/package.json" ]; then
+            echo "::error::缺少 ${PLUGIN}/package.json"
+            exit 1
+          fi
+          node -e '
+          const fs = require("fs");
+          const pkg = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+          if (pkg.name !== process.argv[2]) {
+            console.error(`package.json name=${pkg.name} 与目录 ${process.argv[2]} 不一致`);
+            process.exit(1);
+          }
+          if (pkg.version !== process.argv[3]) {
+            console.error(`package.json version=${pkg.version} 与 tag 版本 ${process.argv[3]} 不一致`);
+            process.exit(1);
+          }
+          ' "${PLUGIN}/package.json" "$PLUGIN" "$VERSION"
+          {
+            echo "plugin=${PLUGIN}"
+            echo "version=${VERSION}"
+            echo "tag=${TAG}"
+          } >> "$GITHUB_OUTPUT"
+          echo "发布目标：${PLUGIN}@${VERSION}（tag ${TAG}）"
+
+      - name: 仓库门禁检查（自检 / 单测 / README 同步 / 入口语法）
+        env:
+          BEFORE_SHA: ${{ github.event_name == 'push' && github.event.before || '' }}
+          AFTER_SHA: ${{ github.sha }}
+          PLUGIN: ${{ steps.target.outputs.plugin }}
+        run: |
+          set -euo pipefail
+          node --test scripts/ci/check-plugins.test.mjs scripts/ci/check-readme-sync.test.mjs scripts/release/release.test.mjs
+          node scripts/ci/check-plugins.mjs
+          node scripts/ci/check-readme-sync.mjs --before "$BEFORE_SHA" --after "$AFTER_SHA"
+          while IFS= read -r file; do node --check "$file"; done < <(git ls-files "${PLUGIN}" | grep -E '\.(js|mjs|cjs)$' || true)
+
+      - name: 检查 npm 是否已存在该版本
+        id: npmcheck
+        env:
+          PKG: ${{ steps.target.outputs.plugin }}
+          VER: ${{ steps.target.outputs.version }}
+        run: |
+          set -euo pipefail
+          node --input-type=module -e '
+          import { appendFileSync } from "node:fs";
+          const pkg = process.env.PKG;
+          const ver = process.env.VER;
+          const url = `https://registry.npmjs.org/${encodeURIComponent(pkg)}/${encodeURIComponent(ver)}`;
+          const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          let lastErr = "";
+          for (let attempt = 1; attempt <= 5; attempt += 1) {
+            try {
+              const res = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+              if (res.status === 200) {
+                console.log(`已存在 ${pkg}@${ver}`);
+                appendFileSync(process.env.GITHUB_OUTPUT, "exists=true\n");
+                process.exit(0);
+              }
+              if (res.status === 404) {
+                console.log(`未发布 ${pkg}@${ver}（registry 返回 404）`);
+                appendFileSync(process.env.GITHUB_OUTPUT, "exists=false\n");
+                process.exit(0);
+              }
+              lastErr = `HTTP ${res.status}`;
+            } catch (error) {
+              lastErr = error && error.message ? error.message : String(error);
+            }
+            console.log(`查询 npm 失败（第 ${attempt} 次）：${lastErr}`);
+            if (attempt < 5) await sleep(attempt * 2000);
+          }
+          console.error(`无法确认 npm 状态（网络失败不按未发布处理）：${lastErr}`);
+          process.exit(1);
+          '
+
+      - name: 发布到 npm（OIDC Trusted Publishing + provenance）
+        if: steps.npmcheck.outputs.exists != 'true'
+        working-directory: ${{ steps.target.outputs.plugin }}
+        run: npm publish --provenance --access public
+
+      - name: npm 已有该版本时幂等跳过并复核
+        if: steps.npmcheck.outputs.exists == 'true'
+        env:
+          PKG: ${{ steps.target.outputs.plugin }}
+          VER: ${{ steps.target.outputs.version }}
+        run: |
+          set -euo pipefail
+          node --input-type=module -e '
+          const pkg = process.env.PKG;
+          const ver = process.env.VER;
+          const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(pkg)}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+          if (!res.ok) { console.error(`registry 返回 HTTP ${res.status}`); process.exit(1); }
+          const doc = await res.json();
+          const target = doc.versions && doc.versions[ver];
+          const distTags = doc["dist-tags"] || {};
+          const hits = Object.entries(distTags).filter(([, v]) => v === ver).map(([k]) => k);
+          const provenance = Boolean(target && target.dist && target.dist.attestations);
+          console.log(`幂等跳过：npm 已有 ${pkg}@${ver}`);
+          console.log(`dist-tags 指向该版本：${hits.length ? hits.join(", ") : "（无）"}；全部 dist-tags：${JSON.stringify(distTags)}`);
+          console.log(`provenance：${provenance ? "有" : "无"}`);
+          '
+
+      - name: 发布后复核 npm 状态（含 provenance 与 dist-tag）
+        env:
+          PKG: ${{ steps.target.outputs.plugin }}
+          VER: ${{ steps.target.outputs.version }}
+        run: |
+          set -euo pipefail
+          node --input-type=module -e '
+          const pkg = process.env.PKG;
+          const ver = process.env.VER;
+          const expectedTag = ver.includes("-") ? "next" : "latest";
+          const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          let doc = null;
+          for (let attempt = 1; attempt <= 12; attempt += 1) {
+            try {
+              const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(pkg)}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+              if (res.ok) {
+                const parsed = await res.json();
+                if (parsed.versions && parsed.versions[ver]) { doc = parsed; break; }
+              }
+              console.log(`registry 尚未出现 ${pkg}@${ver}（第 ${attempt} 次）`);
+            } catch (error) {
+              console.log(`查询失败（第 ${attempt} 次）：${error && error.message ? error.message : error}`);
+            }
+            if (attempt < 12) await sleep(5000);
+          }
+          if (!doc) {
+            console.log("::warning::registry 传播超时，npm 状态待核实（发布命令已成功，稍后用 verify 子命令复核）");
+            process.exit(0);
+          }
+          const target = doc.versions[ver];
+          const distTags = doc["dist-tags"] || {};
+          const provenance = Boolean(target && target.dist && target.dist.attestations);
+          console.log(`npm 已可查询：${pkg}@${ver}`);
+          console.log(`dist-tags：${JSON.stringify(distTags)}（期望 ${expectedTag} 指向 ${ver}）`);
+          console.log(`provenance：${provenance ? "有" : "无"}`);
+          if (!provenance) { console.error("::error::缺少 provenance 证明（dist.attestations）"); process.exit(1); }
+          if (distTags[expectedTag] !== ver) { console.log(`::warning::dist-tag ${expectedTag} 当前指向 ${distTags[expectedTag] ?? "（无）"}，请人工确认`); }
+          '
