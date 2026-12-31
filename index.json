@@ -113,6 +113,16 @@
             "commit": "6e223353f777ccb19215db3512b810d5d46892e1",
             "path": "dsh-manager-preset"
           }
+        },
+        {
+          "version": "0.3.0",
+          "publishTimestamp": 1798695901,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/sc-Mars/dsh-vibe-tools",
+            "commit": "ce4204febefff8f48f9cef4f29b5f6869f71686e",
+            "path": "dsh-manager-preset"
+          }
         }
       ]
     },
