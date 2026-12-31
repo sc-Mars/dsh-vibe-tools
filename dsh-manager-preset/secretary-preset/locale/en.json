@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Secretary mode",
-    "description": "Advanced mode of Manager mode, enabled by default. Coordinates work and delegates material choices to a read-only decision subagent and execution to Manager subagents."
+    "description": "Advanced mode of Manager mode, enabled by default. Coordinates work and delegates material choices to a read-only decision subagent; execution defaults to Manager subagents, with only genuinely small, deterministic whole tasks routable directly to a standard subagent."
   }
 }

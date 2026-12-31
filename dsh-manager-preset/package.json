@@ -1,6 +1,6 @@
 {
   "name": "dsh-manager-preset",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "type": "module",
   "description": "经理模式智能体预设：主智能体只拆解、委派、验收与汇总；内置可选高级模式「秘书模式」，由秘书协调、只读决策子代理裁决、经理模式子代理执行。",
   "license": "MIT",

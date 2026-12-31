@@ -255,11 +255,11 @@ test('经理模式组件支持单预设配置，与秘书组件的 presets 数�
   assert.deepEqual(registered, ['manager'])
 })
 
-test('秘书模式只能创建经理和决策子代理，不能再创建秘书或执行型子代理', () => {
+test('秘书模式可直接创建 standard、经理和决策子代理，不能再创建秘书或其它执行模式', () => {
   assert.match(secretaryPresetBlock, /agentPreset: manager/)
-  assert.match(secretaryPresetBlock, /allowedAgentPresets:\n\s+- manager\n\s+- manager-decision/)
+  assert.match(secretaryPresetBlock, /allowedAgentPresets:\n\s+- standard\n\s+- manager\n\s+- manager-decision/)
   assert.match(secretaryPresetBlock, /maxDepth: 2/)
-  assert.doesNotMatch(secretaryPresetBlock, /\n\s+- standard\b/)
+  assert.doesNotMatch(secretaryPresetBlock, /\n\s+- manager-secretary\b/)
   assert.doesNotMatch(secretaryPresetBlock, /\n\s+- ptc\b/)
   assert.doesNotMatch(secretaryPresetBlock, /\n\s+- minimal\b/)
   assert.doesNotMatch(secretaryPresetBlock, /\n\s+- chat\b/)
@@ -319,6 +319,54 @@ test('人设文案把实质取舍交给决策子代理，并规定异步委派�
   assert.match(decisionBlock, /不要在输出中假装已经执行/)
 })
 
+test('wait_agent 条件式：根 Agent 禁用异步外等，子代理（worker）按官方指引等待', () => {
+  // 经理 persona
+  assert.match(managerBlock, /## 委派后的等待规则：根 Agent 异步，子代理（worker）用 wait_agent 等待/)
+  assert.match(managerBlock, /先判断身份：只有当用户直接开启「经理模式」、你是本次会话的根 Agent 时，按下面的“根 Agent 异步委派”规则/)
+  assert.match(managerBlock, /根 Agent（异步委派）：.*不要调用 wait_agent/)
+  assert.match(managerBlock, /子代理（worker）等待：.*按 DSH 官方指引使用 wait_agent 等待子代理的完成通知或回执/)
+  assert.match(managerBlock, /等待时用 wait_agent，不要用轮询、反复查询状态或睡眠等待/)
+  assert.match(managerBlock, /wait_agent 返回 timedOut:true 只表示超时、没有新输入，不代表子代理失败/)
+  assert.match(managerBlock, /作为子代理（worker），按「委派后的等待规则」用 wait_agent 等待你自己的子代理完成通知或回执后再验收汇总，不要提前结束回合/)
+  // 秘书 persona
+  assert.match(secretaryPresetBlock, /等待规则按身份区分：你是秘书模式根 Agent 时按异步方式委派/)
+  assert.match(secretaryPresetBlock, /若你作为上级委派的子代理（worker），则按 DSH 官方指引使用 wait_agent 等待子代理的完成通知或回执后再审阅、验收和汇总交付，不要提前结束回合/)
+  assert.match(secretaryPresetBlock, /等待时用 wait_agent，不要用轮询、反复查询或睡眠等待/)
+  assert.match(secretaryPresetBlock, /wait_agent 返回 timedOut:true 只表示暂时没有新输入、不代表子代理失败/)
+  assert.match(secretaryPresetBlock, /你是子代理（worker）时用 wait_agent 等待决策子代理回执后再继续，不要提前结束回合/)
+  // 旧的“根/子代理一律不要 wait_agent”口径不得残留
+  assert.doesNotMatch(managerBlock, /不要调用 wait_agent，也不要用轮询、定时等待或其他方式等待、反复查询子智能体是否完成。即使系统工具描述提到 wait_agent，也以本规则为准/)
+  assert.doesNotMatch(secretaryPresetBlock, /- 异步委派：subagent 启动成功后立刻用一条简短文字回复用户“已安排\/已委派了什么”，然后结束本轮；不要调用 wait_agent/)
+  assert.doesNotMatch(readme, /派完子任务后主智能体立刻简短回复并结束本轮，不调用 `wait_agent` 等待/)
+  assert.doesNotMatch(readme, /秘书派完子代理后立即简短回复并结束本轮，不调用 `wait_agent`；完成通知会开启新回合/)
+  // README 同步
+  assert.match(readme, /根 Agent 派完子任务后立刻简短回复并结束本轮，不调用 `wait_agent`、不轮询或定时等待/)
+  assert.match(readme, /作为上级委派的子代理（worker）时，按 DSH 官方指引使用 `wait_agent` 等待子代理完成通知\/回执后再汇总交付/)
+  assert.match(readme, /等待时用 `wait_agent`，不要轮询、反复查询状态或睡眠等待/)
+})
+
+test('决策经理：显示名为「决策经理」，交付对象是上级 Agent，回执完整自包含', () => {
+  assert.match(decisionBlock, /^          - id: manager-decision\n            name: 决策经理\n            description: 秘书模式的只读决策经理：/m)
+  assert.doesNotMatch(decisionBlock, /^            name: 决策子代理$/m)
+  assert.match(decisionBlock, /## 交付对象/)
+  assert.match(decisionBlock, /你是被上级 Agent 委派的内部决策子代理，最终裁决的交付对象是委派你的上级 Agent（通常是秘书），而不是用户；不要从上下文推断交付对象/)
+  assert.match(decisionBlock, /最终回执须完整包含裁决、理由\/依据、证据和遗留风险，由上级向用户转达/)
+  assert.match(decisionBlock, /不要直接对用户承诺或要求用户本人确认/)
+  assert.match(decisionBlock, /说明需由上级转交用户确认/)
+  assert.match(decisionBlock, /需要上级转交用户批准或由上级补充的事项/)
+  // 只读 / 不派活规则仍在
+  assert.match(decisionBlock, /你只能只读调研/)
+  assert.match(decisionBlock, /你不执行任务、不验收、不派活、不对外承诺/)
+  // 显示名无冲突：经理模式 / 秘书模式 / 决策经理
+  assert.match(managerBlock, /^        name: 经理模式$/m)
+  assert.match(secretaryPresetBlock, /^            name: 秘书模式$/m)
+  assert.equal((patch.match(/^            name: 决策经理$/gm) ?? []).length, 1)
+  // README 同步
+  assert.match(readme, /显示名为「决策经理」的只读内部决策子代理/)
+  assert.match(readme, /决策经理（只读决策子代理）/)
+  assert.match(readme, /它的最终裁决交给委派它的上级 Agent（通常是秘书），而不是用户/)
+})
+
 test('经理 persona 明确交付对象：只有根 Agent 直接向用户汇报，子代理必须完整回执给父级', () => {
   assert.match(managerBlock, /## 交付对象：先确认自己是不是根 Agent/)
   assert.match(managerBlock, /仅当用户直接开启「经理模式」、你是本次会话的根 Agent 时，你才直接向用户汇报并交付成果/)
@@ -337,6 +385,73 @@ test('经理 persona 明确交付对象：只有根 Agent 直接向用户汇报�
 
 test('秘书 persona 明确自己是根、负责向用户转达，经理成果交付给秘书', () => {
   assert.match(secretaryPresetBlock, /在秘书链中你是根 Agent，负责向用户转达；经理子代理的成果交付给你，而不是直接面向用户/)
+})
+
+test('秘书根路由：默认 manager，以完整任务为单位判断，禁止用多个 standard 替代 manager', () => {
+  // 人设：默认经理 + 简单确定才直达 standard
+  assert.match(secretaryPresetBlock, /## 任务路由：默认使用经理模式子代理/)
+  assert.match(secretaryPresetBlock, /秘书模式根 Agent 默认使用 `manager`（经理模式子代理）执行任务/)
+  assert.match(secretaryPresetBlock, /只有真正小型的整体任务才可以直接使用 \*\*标准模式（standard）子代理\*\*：任务本身小型、目标明确、步骤确定、预期一轮完成，且不需要多轮拆解、持续协调、深入探究或反复验证/)
+  assert.match(secretaryPresetBlock, /把完整任务包交给单个 `standard` 执行；你作为根 Agent 负责验收结果、核对证据并向用户汇总/)
+  // 路由判断以完整任务为单位：不得按秘书自行拆出的阶段/子步骤判断
+  assert.match(secretaryPresetBlock, /路由判断以用户交给秘书的\*\*完整任务\*\*为单位，不得按你自己拆出的单个阶段、子步骤或子任务来判断/)
+  assert.match(secretaryPresetBlock, /整体任务只要需要多阶段推进、持续拆解、跨代理协调、较高不确定性或反复验证，就必须把\*\*完整任务整体\*\*交给 `manager`，由经理负责内部规划与委派/)
+  assert.match(secretaryPresetBlock, /禁止用多个 `standard` 调用替代一个 `manager`/)
+  assert.match(secretaryPresetBlock, /不要仅按工作量机械判断，也不要把本应由经理模式处理的任务降级为 standard/)
+  // 先做整体路由判断，再做 Timeline/拆解
+  assert.match(secretaryPresetBlock, /先判断整体路由，再决定是否由你（根 Agent）维护 Timeline 或拆解子任务/)
+  assert.match(secretaryPresetBlock, /路由判断前不要先把一个复杂任务拆成若干“小任务”再逐个派 `standard`/)
+  assert.match(secretaryPresetBlock, /整体路由为 manager 时，秘书根只负责把完整任务整体交给经理并跟进回执，内部阶段规划与执行委派由经理完成/)
+  assert.match(secretaryPresetBlock, /先完成整体路由判断，再决定是否由你用 Timeline 拆解与记录/)
+  assert.match(secretaryPresetBlock, /不要把整体任务预先拆成多个“小任务”再逐个派给 standard，内部阶段由经理拆解和委派/)
+  // 交付与独立验收规则仍适用
+  assert.match(secretaryPresetBlock, /标准模式子代理的最终成果同样必须完整交给根 Agent（结果、证据、遗留项与风险）/)
+  assert.match(secretaryPresetBlock, /重要、高风险或高难度任务仍按既定规则安排独立验收/)
+  assert.match(secretaryPresetBlock, /走 manager 时在任务包里要求经理安排，走 standard 时由你另外创建一个未参与执行的 standard 子代理完成验收/)
+  // 标准工作流：默认 manager 在前，standard 仅在满足条件时
+  assert.match(secretaryPresetBlock, /3\. 需要执行时，先按「任务路由」对用户交给你的整体任务完成判断，再创建对应子代理：/)
+  assert.match(secretaryPresetBlock, /默认走 `manager`：整体任务只要需要多阶段推进、持续拆解、跨代理协调、较高不确定性或反复验证，就把完整任务整体交给 `manager`，由经理负责内部规划与委派/)
+  assert.match(secretaryPresetBlock, /禁止把同一整体任务拆成多个小任务分别派 `standard`/)
+  assert.match(secretaryPresetBlock, /仅当整体任务本身小型、目标明确、步骤确定、预期一轮完成，且不需要多轮拆解、持续协调、深入探究或反复验证时，才走 `standard`：把完整任务包交给单个标准模式子代理/)
+  assert.match(secretaryPresetBlock, /不得把一个复杂任务拆成多个“小任务”后逐个派 `standard`/)
+  // 异步委派恢复简洁口径，与用户交流不带理由
+  assert.match(secretaryPresetBlock, /立刻用一条简短文字回复用户“已安排\/已委派了什么”/)
+  assert.match(secretaryPresetBlock, /直接按「任务路由」安排 manager；符合直达条件的小型确定性任务可直接安排 standard 执行/)
+  // 禁止残留：要求解释路由、写理由、升级经理
+  for (const text of [secretaryPresetBlock, readme]) {
+    assert.doesNotMatch(text, /路由理由/)
+    assert.doesNotMatch(text, /一句理由/)
+    assert.doesNotMatch(text, /为什么选/)
+    assert.doesNotMatch(text, /路由结果要能向/)
+    assert.doesNotMatch(text, /升级为经理模式/)
+    assert.doesNotMatch(text, /比预期复杂/)
+    assert.doesNotMatch(text, /路由变化/)
+    assert.doesNotMatch(text, /说明路由理由/)
+    assert.doesNotMatch(text, /说明路由/)
+    assert.doesNotMatch(text, /升级经理/)
+    assert.doesNotMatch(text, /任务比预期复杂/)
+    assert.doesNotMatch(text, /解释为什么/)
+  }
+  // README 同步
+  assert.match(readme, /任务路由：默认经理，只对真正小型的整体任务直达 standard/)
+  assert.match(readme, /\*\*默认使用经理模式子代理（`manager`）\*\*/)
+  assert.match(readme, /\*\*路由判断以用户交给秘书的完整任务为单位\*\*，不得按秘书自行拆出的单个阶段、子步骤或子任务来判断/)
+  assert.match(readme, /整体任务只要需要多阶段推进、持续拆解、跨代理协调、较高不确定性或反复验证，就必须把\*\*完整任务整体\*\*交给 `manager`，由经理负责内部规划与委派；\*\*禁止用多个 `standard` 调用替代一个 `manager`\*\*/)
+  assert.match(readme, /\*\*先判断整体路由，再决定是否由秘书根维护 Timeline \/ 拆解子任务\*\*/)
+  assert.match(readme, /路由判断前不要先把复杂任务拆成若干“小任务”再逐个派 `standard`/)
+  assert.match(readme, /\*\*仅当整体任务本身小型、目标明确、步骤确定、预期一轮完成，且不需要多轮拆解、持续协调、深入探究或反复验证时\*\*，才可直接委派 \*\*标准模式（`standard`）子代理\*\*/)
+  assert.match(readme, /把完整任务包交给单个 `standard` 执行/)
+  assert.match(readme, /秘书根 Agent 负责验收结果、核对证据并向用户汇总/)
+  assert.match(readme, /不要仅按工作量机械判断，也不要把本应由经理模式处理的任务降级为 `standard`/)
+  assert.match(readme, /`standard` 子代理的最终成果同样必须完整交给根 Agent（结果、证据、遗留项与风险）/)
+  assert.match(readme, /经理路由由经理安排，`standard` 路由由秘书根 Agent 另行安排/)
+  assert.match(readme, /小型确定性任务也可「秘书 → standard」一层直达/)
+  // 预设与组件说明也同步路由口径
+  assert.match(secretaryPresetBlock, /默认交给经理模式子代理执行，仅真正小型的整体任务可直接交给标准模式子代理/)
+  assert.match(readLocale('secretary-preset/locale/zh.json').meta.description, /默认交给经理模式子代理执行，仅真正小型的整体任务可直接交给标准模式子代理/)
+  assert.match(readLocale('secretary-preset/locale/en.json').meta.description, /execution defaults to Manager subagents, with only genuinely small, deterministic whole tasks routable directly to a standard subagent/)
+  // 破坏性行为禁止项：不得按阶段拆成多个 standard 派单
+  assert.doesNotMatch(secretaryPresetBlock, /按阶段.*standard|逐个阶段.*standard/)
 })
 
 test('秘书根代理在子代理因权限受阻时可视情况自行代做，以保障用户体验为原则', () => {
@@ -359,7 +474,7 @@ test('重要任务独立验收：保留一般任务默认采信自验，重要�
   assert.match(managerBlock, /只针对关键交付，不要求每个小改动都另派/)
   assert.match(managerBlock, /独立验收不是重复核验/)
   // 秘书人设
-  assert.match(secretaryPresetBlock, /一般任务默认采信经理及其执行子代理的自验/)
+  assert.match(secretaryPresetBlock, /一般任务默认采信子代理的自验/)
   assert.match(secretaryPresetBlock, /也不为了再确认另派重复核验/)
   assert.match(secretaryPresetBlock, /对重要任务、高风险或高难度任务，明确要求经理安排一名未参与执行的独立子代理，按事先约定的验收标准做独立验收/)
   assert.match(secretaryPresetBlock, /不要求每个小改动都另派/)
