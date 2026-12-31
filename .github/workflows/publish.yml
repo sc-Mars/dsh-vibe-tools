@@ -102,6 +102,34 @@ jobs:
             echo "version=${VERSION}"
             echo "tag=${TAG}"
           } >> "$GITHUB_OUTPUT"
+          # 发布命令先打代码 tag，再在后续 main 提交中把该版本登记到 index.json；
+          # 门禁需要读取这份登记，但 npm 仍发布 tag 对应的插件内容。
+          git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+          MAIN_REF="refs/remotes/origin/main"
+          MAIN_SHA="$(git rev-parse "$MAIN_REF")"
+          TAG_SHA="$(git rev-parse "refs/tags/${TAG}^{commit}")"
+          if [ "$MAIN_SHA" != "$TAG_SHA" ]; then
+            if ! git diff --quiet "$TAG_SHA" "$MAIN_REF" -- "$PLUGIN"; then
+              echo "::error::origin/main 的 ${PLUGIN} 内容与 tag ${TAG} 不一致，拒绝继续发布"
+              exit 1
+            fi
+            if ! git show "${MAIN_REF}:index.json" | node -e '
+              const fs = require("fs");
+              const [plugin, version, commit] = process.argv.slice(1);
+              const index = JSON.parse(fs.readFileSync(0, "utf8"));
+              const entry = index.plugins.find((item) => item.name === plugin);
+              const found = entry && entry.versions.find((item) => item.version === version);
+              if (!found || found.source.commit !== commit) {
+                console.error(`origin/main 的 index.json 未登记 ${plugin}@${version}（应指向 tag 提交 ${commit}）`);
+                process.exit(1);
+              }
+              ' "$PLUGIN" "$VERSION" "$TAG_SHA"; then
+              echo "::error::origin/main 的 index.json 尚未收录 ${PLUGIN}@${VERSION}，请先完成发布流程的 index 提交"
+              exit 1
+            fi
+            git restore --source="$MAIN_REF" -- index.json
+            echo "门禁使用 origin/main 的 index.json；npm 发布仍使用 tag 的 ${PLUGIN} 内容"
+          fi
           echo "发布目标：${PLUGIN}@${VERSION}（tag ${TAG}）"
 
       - name: 仓库门禁检查（自检 / 单测 / README 同步 / 入口语法）
