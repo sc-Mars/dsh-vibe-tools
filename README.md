@@ -9,7 +9,7 @@ DeepSeek Harness（DSH）插件与小工具集合。每个子目录都是一个�
 | 工具 | 目录（= npm 包名） | 状态 / 版本 | 一句话说明 |
 | --- | --- | --- | --- |
 | 开机自启 | [`dsh-autostart-win`](dsh-autostart-win/) | npm / GitHub 已发布 v0.2.0 | 在「设置 → 通用」里放一个开关：登录 Windows 后自动打开 DSH（仅 Windows） |
-| 经理模式 | [`dsh-manager-preset`](dsh-manager-preset/) | GitHub 已发布 v0.3.0（npm 待发布） | 主智能体只拆解、委派、验收与汇总；内置可独立启停的高级模式「秘书模式」 |
+| 经理模式 | [`dsh-manager-preset`](dsh-manager-preset/) | GitHub 已发布 v0.3.1（npm 待发布） | 主智能体只拆解、委派、验收与汇总；内置可独立启停的高级模式「秘书模式」 |
 | 费用统计 | [`dsh-cost-lens`](dsh-cost-lens/) | npm / GitHub 已发布 v0.6.2 | 按 API 渠道统计 token 用量与峰谷费用、支持隐藏渠道，会话右上角实时显示 |
 | AI 静默审查 | [`dsh-auto-review-unattended`](dsh-auto-review-unattended/) | 整理中（暂不可安装） | 无人值守版 AI 工具审查：不弹人工审批窗，白名单 / 硬拒 / 审计可配 |
 
@@ -149,8 +149,8 @@ node scripts/release/release.mjs verify --plugin dsh-cost-lens --version 0.6.3
 
 ## 最近更新
 
+- 2026-12-31：经理模式 v0.3.1（dsh-manager-preset）推送 GitHub 并收录插件索引（npm 发布待完成）：补齐 `repository` 元数据以满足 npm Trusted Publishing 来源校验，功能与 v0.3.0 相同。
 - 2026-12-31：经理模式 v0.3.0（dsh-manager-preset）推送 GitHub 并收录插件索引（npm 发布待完成）：新增可独立启停的高级模式「秘书模式」；修复发布门禁，tag 发布时从 main 读取 index 登记，npm 仍发布 tag 对应内容。
 - 2026-12-27：新增发布命令包 `scripts/release/release.mjs`（preflight / prepare / commit / verify，默认 dry-run）与 `.github/workflows/publish.yml`（tag / 手动触发，OIDC Trusted Publishing 发布 npm，幂等跳过、不做 GitHub Release）。
 - 2026-12-26：安装方式收敛为三种：方式一 agent 代装；方式二「手动安装」合并 npm 包名与 GitHub 地址两种粘贴内容；方式三改为「一键订阅本库所有插件」（先开启 DSH 内置「自定义插件索引」，再添加本库索引源并手动挑选安装插件）。
 - 2026-12-26：费用统计 v0.6.2（新增隐藏渠道）同步发布至 npm 与 GitHub，根 README 补入 npm 安装入口并更新版本状态。
-- 2026-12-26：根 README 安装区改为完整可直接复制的 npm 包名与 GitHub 地址（去掉需用户自行替换拼接的占位符）并精简 Agent 代装指引。

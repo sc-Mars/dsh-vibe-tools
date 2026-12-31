@@ -208,9 +208,9 @@ test('人设对齐 DSH 0.4 压缩线默认值，并引用内置工具而非上�
   assert.doesNotMatch(patch, /上下文洞察显示的/)
 })
 
-test('README 说明内置计算、不依赖第三方上下文插件，并标明当前版本 0.3.0', () => {
+test('README 说明内置计算、不依赖第三方上下文插件，并标明当前版本 0.3.1', () => {
   const readme = readFileSync(path.join(pluginDir, 'README.md'), 'utf8')
-  assert.match(readme, /0\.3\.0/)
+  assert.match(readme, /0\.3\.1/)
   assert.match(readme, /内置计算/)
   assert.match(readme, /不依赖上下文洞察/)
   assert.doesNotMatch(readme, /contextTimeline/)

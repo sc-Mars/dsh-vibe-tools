@@ -1,5 +1,10 @@
 # CHANGELOG — dsh-manager-preset
 
+## 0.3.1 — 2026-12-31
+
+- 为 `package.json` 补充 `repository` 元数据（GitHub `sc-Mars/dsh-vibe-tools`，子目录 `dsh-manager-preset`），满足 npm Trusted Publishing 与 provenance 对发布仓库一致性的校验；功能与 0.3.0 相同。
+- 保留 0.3.0 的全部改动：可独立启停的高级模式「秘书模式」、统一组件图标与显示说明、只读决策子代理、两级委派与递归深度自动补齐，以及对齐 DSH 0.4 `compaction-basic` 的预计压缩线（0.9/32768，不扣输出预留）。
+
 ## 0.3.0 — 2026-12-31
 
 - 新增经理模式包内独立组件「秘书模式」（preset-manager-secretary，默认开启，可在「插件 → 经理模式 → 组件」单独关闭或开启）；「经理模式」「秘书模式」两个组件统一图标与规范中英文说明，组件名不含“高级模式”，说明中标注「秘书模式」为经理模式的高级模式。

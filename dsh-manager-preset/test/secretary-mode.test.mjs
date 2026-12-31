@@ -359,6 +359,12 @@ test('清单暴露组件模块、语言和图标资源，并纳入发布文件',
   assert.equal(summary.exports['./manager-preset/icon'], summary.exports['./secretary-preset/icon'])
 })
 
+test('包元数据声明来源 GitHub 仓库与插件子目录，满足 npm Trusted Publishing 的来源校验', () => {
+  assert.equal(summary.repository?.type, 'git')
+  assert.equal(summary.repository?.url, 'https://github.com/sc-Mars/dsh-vibe-tools.git')
+  assert.equal(summary.repository?.directory, 'dsh-manager-preset')
+})
+
 test('README 说明组件默认开启、可独立启停、决策角色不出现在模式选择器', () => {
   assert.doesNotMatch(readme, /秘书模式（高级模式）/)
   assert.match(readme, /模式选择器里选「\*\*秘书模式\*\*」/)
@@ -367,5 +373,5 @@ test('README 说明组件默认开启、可独立启停、决策角色不出现�
   assert.match(readme, /两个组件共用同一图标/)
   assert.match(readme, /默认开启/)
   assert.match(readme, /只读/)
-  assert.match(readme, /0\.3\.0/)
+  assert.match(readme, /0\.3\.1/)
 })
