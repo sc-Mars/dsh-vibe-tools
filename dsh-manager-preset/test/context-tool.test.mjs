@@ -100,12 +100,15 @@ function createHarness(options = {}) {
   return { ctx, tool, run, state }
 }
 
-test('压缩线公式：1MiB + 393216 输出预留 → 56.3%；+ 256000 → 69.3%；预算不足不输出', () => {
-  assert.equal(estimateAutoCompactPercent(1_048_576, 393_216), 56.3)
-  assert.equal(estimateAutoCompactPercent(1_048_576, 256_000), 69.3)
-  assert.equal(estimateAutoCompactPercent(100_000, 90_000), undefined)
-  assert.equal(estimateAutoCompactPercent(undefined, 1000), undefined)
-  assert.equal(estimateAutoCompactPercent(0, 1000), undefined)
+test('压缩线公式对齐 DSH 0.4：0.9/32768，不扣输出预留；预算不足不输出', () => {
+  assert.equal(estimateAutoCompactPercent(1_048_576), 90)
+  assert.equal(estimateAutoCompactPercent(1_048_576, 393_216), 90, '旧调用多传的输出预留参数应被忽略')
+  assert.equal(estimateAutoCompactPercent(1_048_576, 256_000), 90)
+  assert.equal(estimateAutoCompactPercent(100_000), 67.2)
+  assert.equal(estimateAutoCompactPercent(100_000, 90_000), 67.2)
+  assert.equal(estimateAutoCompactPercent(32_768), undefined)
+  assert.equal(estimateAutoCompactPercent(undefined), undefined)
+  assert.equal(estimateAutoCompactPercent(0), undefined)
 })
 
 test('插件声明：inject 不包含第三方投影服务', () => {
@@ -115,7 +118,7 @@ test('插件声明：inject 不包含第三方投影服务', () => {
   assert.doesNotMatch(source, /sessionProjections/)
 })
 
-test('冷会话内置折叠：无第三方投影时也能算出使用率、压缩次数与 56.3% 压缩线', async () => {
+test('冷会话内置折叠：无第三方投影时也能算出使用率、压缩次数与 90% 压缩线', async () => {
   const { run, state } = createHarness()
   const output = await run()
 
@@ -126,7 +129,7 @@ test('冷会话内置折叠：无第三方投影时也能算出使用率、压�
   assert.match(output, /使用率 [\d.]+%（/)
   assert.match(output, /已压缩 0 次/)
   assert.match(output, /距上次活动：/)
-  assert.match(output, /预计压缩线 56\.3%/)
+  assert.match(output, /预计压缩线 90%/)
   assert.doesNotMatch(output, /上下文洞察|请安装/)
   assert.doesNotMatch(output, /请安装并启用/)
 })
@@ -156,10 +159,10 @@ test('冷会话裁剪替换：工具结果裁剪后占用下降，系统提示�
   assert.equal(folded.usedTokens, Math.ceil(40 / 4) + 4)
 })
 
-test('输出预留为 256000 时冷会话显示 69.3% 压缩线', async () => {
+test('路由输出预留为 256000 时仍显示 90% 压缩线，不被扣除', async () => {
   const { run } = createHarness({ eventOptions: { maxTokens: 256_000 } })
   const output = await run()
-  assert.match(output, /预计压缩线 69\.3%/)
+  assert.match(output, /预计压缩线 90%/)
 })
 
 test('实时会话：优先使用 tokenMeter 压力值；tokenMeter 抛错时退回事件折叠估算', async () => {
@@ -169,12 +172,12 @@ test('实时会话：优先使用 tokenMeter 压力值；tokenMeter 抛错时退
   assert.deepEqual(state.usedLiveIds, ['c1'])
   assert.equal(state.observed, 0, '在线会话不应走冷会话观察')
   assert.match(output, /使用率 38\.1%（400k\/1\.05M）/)
-  assert.match(output, /预计压缩线 56\.3%/)
+  assert.match(output, /预计压缩线 90%/)
 
   const fallback = createHarness({ liveSessions: { c1: liveSession }, throwTokenMeter: true })
   const out2 = await fallback.run()
   assert.match(out2, /使用率 [\d.]+%（/)
-  assert.match(out2, /预计压缩线 56\.3%/)
+  assert.match(out2, /预计压缩线 90%/)
 })
 
 test('全新子代理尚无请求上下文时仍显示状态与压缩次数，不提示安装插件', async () => {
@@ -195,18 +198,19 @@ test('无子代理时返回提示，renderRows 仍可独立调用', () => {
   assert.equal(renderRows([]), '暂无子代理。')
 })
 
-test('人设保留实测经验参考数字，但改为引用内置工具而非上下文洞察', () => {
+test('人设对齐 DSH 0.4 压缩线默认值，并引用内置工具而非上下文洞察', () => {
   const patch = readFileSync(path.join(pluginDir, 'cordis.patch.yml'), 'utf8')
-  assert.match(patch, /参考值约 55%~70%/)
+  assert.match(patch, /窗口 × 0\.9 与窗口 − 32768 token 取较小值，不扣输出预留/)
+  assert.match(patch, /参考值约 90%/)
   assert.match(patch, /get_subagent_context 给出的预计压缩线/)
   assert.match(patch, /实际经验中约一天后首轮未命中/)
   assert.match(patch, /长期不用通常几小时到几天清空/)
   assert.doesNotMatch(patch, /上下文洞察显示的/)
 })
 
-test('README 说明内置计算、不依赖第三方上下文插件，并标明当前版本 0.2.0', () => {
+test('README 说明内置计算、不依赖第三方上下文插件，并标明当前版本 0.3.0', () => {
   const readme = readFileSync(path.join(pluginDir, 'README.md'), 'utf8')
-  assert.match(readme, /0\.2\.0/)
+  assert.match(readme, /0\.3\.0/)
   assert.match(readme, /内置计算/)
   assert.match(readme, /不依赖上下文洞察/)
   assert.doesNotMatch(readme, /contextTimeline/)

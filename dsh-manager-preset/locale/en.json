@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Manager preset",
+    "description": "An agent preset where the main agent delegates, reviews, and summarizes. Includes the optional advanced Secretary mode."
+  }
+}

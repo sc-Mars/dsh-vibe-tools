@@ -7,10 +7,12 @@
  * any third-party context projection and never requires installing or enabling
  * another context plugin.
  *
- * The compaction-line geometry and the surface token / replacement accounting
- * conventions are independently re-implemented with reference to the formulas in
- * dsh-context (author: bowenliang123, https://github.com/bowenliang123/dsh-context,
- * Apache-2.0). No source code is imported from that package.
+ * The surface token / replacement accounting conventions are independently
+ * re-implemented with reference to the formulas in dsh-context (author:
+ * bowenliang123, https://github.com/bowenliang123/dsh-context, Apache-2.0).
+ * The compaction threshold follows DSH's built-in compaction-basic defaults
+ * (0.9 window ratio, 32768 token headroom) and does NOT deduct the routed
+ * output reservation. No source code is imported from that package.
  *
  * This module deliberately has no package imports: local link bundles are
  * resolved from their real workspace path, where @deepseek-ai packages are not
@@ -20,10 +22,10 @@
 export const name = 'manager-context-tool'
 export const inject = ['tools', 'subagents', 'sessions', 'tokenMeter', 'sessionQuery']
 
-// Same defaults as @deepseek-ai/dsh-compaction-basic and expected-trigger display
-// conventions: threshold = min(floor(window * 0.8), window - output - 65536).
-const COMPACT_RATIO = 0.8
-const COMPACT_HEADROOM = 65536
+// Same defaults as @deepseek-ai/dsh-compaction-basic in DSH 0.4:
+// threshold = floor(min(window * 0.9, window - 32768)); output reservation is not deducted.
+const COMPACT_RATIO = 0.9
+const COMPACT_HEADROOM = 32768
 
 const CHARS_PER_TOKEN = 4
 const ROLE_OVERHEAD = 4
@@ -38,11 +40,10 @@ function positiveNumber(value) {
   return n !== undefined && n > 0 ? n : undefined
 }
 
-export function estimateAutoCompactPercent(contextWindow, maxOutputTokens) {
+export function estimateAutoCompactPercent(contextWindow) {
   const windowSize = finiteNumber(contextWindow)
   if (windowSize === undefined || windowSize <= 0) return undefined
-  const outputReserve = Math.min(Math.max(0, finiteNumber(maxOutputTokens) ?? 0), windowSize)
-  const budget = windowSize - outputReserve - COMPACT_HEADROOM
+  const budget = windowSize - COMPACT_HEADROOM
   if (budget <= 0) return undefined
   const threshold = Math.min(Math.floor(windowSize * COMPACT_RATIO), budget)
   return Math.round((threshold / windowSize) * 1000) / 10
@@ -375,15 +376,6 @@ function formatIdle(elapsedMs) {
   return `${(hours / 24).toFixed(1)}天前`
 }
 
-function readMaxTokensFallback(session) {
-  try {
-    if (typeof session?.requestHeader === 'function') return positiveNumber(session.requestHeader()?.config?.maxTokens)
-  } catch {
-    // Optional convenience accessor on live sessions; events are the fallback.
-  }
-  return undefined
-}
-
 async function measureChild(ctx, child, signal) {
   let observation
   try {
@@ -415,13 +407,12 @@ async function measureChild(ctx, child, signal) {
     }
 
     const contextWindow = fold.contextWindow ?? positiveNumber(pressure?.contextWindow)
-    const maxOutputTokens = fold.maxOutputTokens ?? readMaxTokensFallback(session)
     const usedTokens =
       finiteNumber(pressure?.projectedTokens) ?? finiteNumber(pressure?.pressureTokens) ?? fold.usedTokens
     const usagePercent = usedTokens !== undefined && contextWindow !== undefined && contextWindow > 0
       ? Math.round((usedTokens / contextWindow) * 1000) / 10
       : undefined
-    const compactAtPercent = estimateAutoCompactPercent(contextWindow, maxOutputTokens)
+    const compactAtPercent = estimateAutoCompactPercent(contextWindow)
     const idleMs = fold.lastTime === undefined ? undefined : Date.now() - fold.lastTime
 
     const row = {
@@ -476,7 +467,7 @@ export function renderRows(rows) {
   const lines = [
     '子代理上下文（只读）：',
     ...rows.map(formatRow),
-    '说明：使用率与预计压缩线由经理模式内置计算（实时会话优先取 tokenMeter 压力，其余按会话事件估算；压缩线按默认 0.8 比例与 65536 token 预留计算），随模型窗口、输出预留和压缩配置变化，以实际触发为准。',
+    '说明：使用率与预计压缩线由经理模式内置计算（实时会话优先取 tokenMeter 压力，其余按会话事件估算；压缩线按 DSH 0.4 默认的 0.9 比例与 32768 token 预留计算，不扣输出预留），随模型窗口和压缩配置变化，以实际触发为准。',
   ]
   return lines.join('\n')
 }
