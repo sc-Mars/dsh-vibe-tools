@@ -13,6 +13,7 @@ import { apply, estimateAutoCompactPercent, foldSessionEvents, renderRows } from
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const pluginDir = path.resolve(here, '..')
+const pkg = JSON.parse(readFileSync(path.join(pluginDir, 'package.json'), 'utf8'))
 const NOW = Date.now()
 
 function textOf(size) {
@@ -49,13 +50,22 @@ function buildEvents(options = {}) {
 function createHarness(options = {}) {
   const registered = []
   const eventsById = options.eventsById ?? { c1: buildEvents(options.eventOptions ?? {}) }
-  const state = { disposeCount: 0, observed: 0, usedLiveIds: [] }
+  const callerId = options.callerId ?? 'manager'
+  const state = { disposeCount: 0, observed: 0, usedLiveIds: [], listCalls: [], rootOfCalls: 0 }
 
   const ctx = {
     tools: { register: (def) => registered.push(def) },
     subagents: {
-      rootOf: () => ({ id: 'manager-root' }),
-      listDescendants: async () => options.children ?? [{ kind: 'child', id: 'c1', name: '子代理甲', activity: 'inactive' }],
+      rootOf: () => {
+        state.rootOfCalls += 1
+        if (options.rootOfThrows) throw new Error('不应再通过 rootOf 取整棵树')
+        return { id: 'root' }
+      },
+      listDescendants: async (id) => {
+        state.listCalls.push(id)
+        if (options.descendantsById !== undefined) return options.descendantsById[id] ?? []
+        return options.children ?? [{ kind: 'child', id: 'c1', name: '子代理甲', parentId: callerId, activity: 'inactive' }]
+      },
     },
     sessions: {
       get: (id) => options.liveSessions?.[id],
@@ -93,8 +103,8 @@ function createHarness(options = {}) {
   const tool = registered[0]
   assert.equal(tool.name, 'get_subagent_context')
 
-  async function run() {
-    return tool.execute({}, { agent: { id: 'manager' }, signal: new AbortController().signal })
+  async function run(args = {}) {
+    return tool.execute(args, { agent: { id: callerId }, signal: new AbortController().signal })
   }
 
   return { ctx, tool, run, state }
@@ -124,7 +134,7 @@ test('冷会话内置折叠：无第三方投影时也能算出使用率、压�
 
   assert.equal(state.observed, 1)
   assert.equal(state.disposeCount, 1, '只读观察句柄必须释放')
-  assert.match(output, /子代理上下文（只读）：/)
+  assert.match(output, /子代理上下文（只读，直属下级）：/)
   assert.match(output, /子代理甲：空闲/)
   assert.match(output, /使用率 [\d.]+%（/)
   assert.match(output, /已压缩 0 次/)
@@ -194,8 +204,106 @@ test('观察失败：行级兜底报错且不抛出整个工具', async () => {
   assert.match(output, /观察失败/)
 })
 
-test('无子代理时返回提示，renderRows 仍可独立调用', () => {
-  assert.equal(renderRows([]), '暂无子代理。')
+test('无子代理时返回提示，renderRows 仍可独立调用，并标明范围', () => {
+  const direct = renderRows([])
+  assert.match(direct, /子代理上下文（只读，直属下级）：/)
+  assert.match(direct, /暂无直属下级/)
+  assert.match(direct, /不含父级、兄弟或你自己/)
+  const tree = renderRows([], 'tree')
+  assert.match(tree, /子代理上下文（只读，全树）：/)
+  assert.match(tree, /暂无后代子代理/)
+})
+
+// 多层树：root → caller(经理甲) → { 直属甲 → 孙代理, 直属乙 }，另有兄弟代理挂在 root 下。
+const MULTI_LEVEL = [
+  { kind: 'child', id: 'caller', name: '经理甲', parentId: 'root', depth: 1, path: '经理甲', activity: 'inactive' },
+  { kind: 'child', id: 'a', name: '直属甲', parentId: 'caller', depth: 2, path: '经理甲/直属甲', activity: 'inactive' },
+  { kind: 'child', id: 'a1', name: '孙代理', parentId: 'a', depth: 3, path: '经理甲/直属甲/孙代理', activity: 'inactive' },
+  { kind: 'child', id: 'b', name: '直属乙', parentId: 'caller', depth: 2, path: '经理甲/直属乙', activity: 'inactive' },
+  { kind: 'child', id: 'sib', name: '兄弟代理', parentId: 'root', depth: 1, path: '兄弟代理', activity: 'inactive' },
+]
+
+function multiLevelHarness(options = {}) {
+  const descendantsById = {
+    root: MULTI_LEVEL,
+    caller: MULTI_LEVEL.filter((entry) => entry.id !== 'caller' && entry.id !== 'sib'),
+    a: MULTI_LEVEL.filter((entry) => entry.id === 'a1'),
+  }
+  return createHarness({
+    ...options,
+    descendantsById,
+    eventsById: {
+      a: buildEvents(),
+      a1: buildEvents(),
+      b: buildEvents(),
+      caller: buildEvents(),
+      sib: buildEvents(),
+    },
+  })
+}
+
+test('scope 参数 schema：可选 direct（默认）与 tree', () => {
+  const { tool } = createHarness()
+  const scope = tool.parameters.properties.scope
+  assert.deepEqual(scope.enum, ['direct', 'tree'])
+  assert.equal(scope.default, 'direct')
+  assert.match(scope.description, /直属下级/)
+  assert.match(scope.description, /全部后代/)
+  assert.match(tool.description, /不包含你的父级、兄弟或你自己/)
+})
+
+test('默认只返回直属下级：非根调用者不会越过自己看到父级、兄弟或孙级', async () => {
+  const { run, state } = multiLevelHarness({ callerId: 'caller', rootOfThrows: true })
+  const output = await run()
+
+  assert.match(output, /子代理上下文（只读，直属下级）：/)
+  assert.match(output, /直属甲：/)
+  assert.match(output, /直属乙：/)
+  assert.doesNotMatch(output, /孙代理/)
+  assert.doesNotMatch(output, /兄弟代理/)
+  assert.doesNotMatch(output, /经理甲：/)
+  assert.deepEqual(state.listCalls, ['caller'], '必须从调用者本身开始枚举，而不是 rootOf')
+  assert.equal(state.rootOfCalls, 0)
+  assert.equal(state.observed, 2, '只测量两个直属下级，不观察孙级或兄弟')
+  assert.equal(state.disposeCount, 2)
+})
+
+test('scope=tree 返回调用者名下全部后代，仍不包含父级、兄弟或调用者自己', async () => {
+  const { run, state } = multiLevelHarness({ callerId: 'caller' })
+  const output = await run({ scope: 'tree' })
+
+  assert.match(output, /子代理上下文（只读，全树）：/)
+  assert.match(output, /直属甲：/)
+  assert.match(output, /直属乙：/)
+  assert.match(output, /孙代理：/)
+  assert.doesNotMatch(output, /兄弟代理/)
+  assert.doesNotMatch(output, /经理甲：/)
+  assert.deepEqual(state.listCalls, ['caller'])
+  assert.equal(state.observed, 3)
+  assert.equal(state.disposeCount, 3)
+})
+
+test('顶层根调用者：默认只列直属，scope=tree 才列整棵树', async () => {
+  const { run, state } = multiLevelHarness({ callerId: 'root' })
+
+  const direct = await run()
+  assert.match(direct, /子代理上下文（只读，直属下级）：/)
+  assert.match(direct, /经理甲：/)
+  assert.match(direct, /兄弟代理：/)
+  assert.doesNotMatch(direct, /直属甲/)
+  assert.doesNotMatch(direct, /孙代理/)
+  assert.deepEqual(state.listCalls, ['root'])
+
+  const tree = await run({ scope: 'tree' })
+  assert.match(tree, /子代理上下文（只读，全树）：/)
+  for (const name of ['经理甲', '直属甲', '孙代理', '直属乙', '兄弟代理']) {
+    assert.match(tree, new RegExp(`${name}：`))
+  }
+})
+
+test('非法 scope 明确报错，不静默退回整棵树', async () => {
+  const { run } = multiLevelHarness({ callerId: 'caller' })
+  await assert.rejects(run({ scope: 'all' }), /不支持的 scope "all"/)
 })
 
 test('人设对齐 DSH 0.4 压缩线默认值，并引用内置工具而非上下文洞察', () => {
@@ -208,12 +316,17 @@ test('人设对齐 DSH 0.4 压缩线默认值，并引用内置工具而非上�
   assert.doesNotMatch(patch, /上下文洞察显示的/)
 })
 
-test('README 说明内置计算、不依赖第三方上下文插件，并标明当前版本 0.3.1', () => {
+test('README 说明内置计算、不依赖第三方上下文插件，标明当前版本，并说明 scope 范围', () => {
   const readme = readFileSync(path.join(pluginDir, 'README.md'), 'utf8')
-  assert.match(readme, /0\.3\.1/)
+  assert.match(readme, new RegExp(pkg.version.replace(/\./g, '\\.')))
   assert.match(readme, /内置计算/)
   assert.match(readme, /不依赖上下文洞察/)
   assert.doesNotMatch(readme, /contextTimeline/)
   assert.match(readme, /bowenliang123/)
   assert.match(readme, /Apache License 2\.0|Apache-2\.0/)
+  assert.match(readme, /scope/)
+  assert.match(readme, /直属下级/)
+  assert.match(readme, /scope=tree|`tree`/)
+  assert.match(readme, /全树/)
+  assert.match(readme, /不含父级、兄弟或自己|不包含父级、兄弟或自己/)
 })

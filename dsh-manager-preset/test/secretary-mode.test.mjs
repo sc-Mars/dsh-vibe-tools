@@ -289,8 +289,8 @@ test('秘书主代理没有文件读写、终端或联网工具，只通过委�
   assert.match(secretaryPresetBlock, /- id: tool-subagent\n/)
   assert.match(secretaryPresetBlock, /- id: manager-context-tool\n/)
   assert.match(secretaryPresetBlock, /- id: tool-ask-user\n/)
-  assert.match(secretaryPresetBlock, /- id: tool-todo\n/)
   assert.match(secretaryPresetBlock, /- id: present\n/)
+  assert.doesNotMatch(secretaryPresetBlock, /- id: tool-todo\n/)
 })
 
 test('决策子代理是工具层只读：仅文件读取、搜索与联网，不挂载写入、终端或委派', () => {
@@ -317,6 +317,100 @@ test('人设文案把实质取舍交给决策子代理，并规定异步委派�
   assert.match(decisionBlock, /## 裁决/)
   assert.match(decisionBlock, /暂不能裁决/)
   assert.match(decisionBlock, /不要在输出中假装已经执行/)
+})
+
+test('经理 persona 明确交付对象：只有根 Agent 直接向用户汇报，子代理必须完整回执给父级', () => {
+  assert.match(managerBlock, /## 交付对象：先确认自己是不是根 Agent/)
+  assert.match(managerBlock, /仅当用户直接开启「经理模式」、你是本次会话的根 Agent 时，你才直接向用户汇报并交付成果/)
+  assert.match(managerBlock, /首要交付对象是父级 Agent，而不是用户/)
+  assert.match(managerBlock, /最终回执或 send_message 完整、自包含地交给父级/)
+  assert.match(managerBlock, /包含结果、证据.*以及遗留项和风险/)
+  assert.match(managerBlock, /只有进度通知或“已收到”不算完成/)
+  assert.match(managerBlock, /不得把终稿只留在自己的会话里/)
+  assert.match(managerBlock, /由父级向用户转达/)
+  // 根视角的旧措辞应改为“向交付对象”，不再无条件写“向用户汇报”。
+  assert.doesNotMatch(managerBlock, /并据此向用户汇报/)
+  assert.doesNotMatch(managerBlock, /向用户汇报要简洁自然/)
+  assert.doesNotMatch(managerBlock, /再汇总结果向用户汇报/)
+  assert.match(managerBlock, /并据此向交付对象汇报/)
+})
+
+test('秘书 persona 明确自己是根、负责向用户转达，经理成果交付给秘书', () => {
+  assert.match(secretaryPresetBlock, /在秘书链中你是根 Agent，负责向用户转达；经理子代理的成果交付给你，而不是直接面向用户/)
+})
+
+test('秘书根代理在子代理因权限受阻时可视情况自行代做，以保障用户体验为原则', () => {
+  assert.match(secretaryPresetBlock, /当子代理因权限问题无法完成某些工作时，你作为秘书模式根代理/)
+  assert.match(secretaryPresetBlock, /在自己现有工具与权限允许的范围内、视实际情况决定是否自己来代做/)
+  assert.match(secretaryPresetBlock, /以保障用户体验为重要工作原则/)
+  assert.match(secretaryPresetBlock, /不要强行要求子代理越权，也不得绕过工具权限或安全限制/)
+  assert.match(readme, /当子代理因权限问题无法完成某些工作时，秘书作为根代理/)
+  assert.match(readme, /视实际情况决定是否自己来代做/)
+  assert.match(readme, /以保障用户体验为重要工作原则/)
+})
+
+test('重要任务独立验收：保留一般任务默认采信自验，重要任务必须由未参与执行的独立子代理按约定标准验收', () => {
+  // 经理人设
+  assert.match(managerBlock, /一般任务默认采信它已经完成的写入、回读、测试或其他自验/)
+  assert.match(managerBlock, /不要为了“再确认”另派一个重复核验任务/)
+  assert.match(managerBlock, /重要任务、高风险或高难度任务必须安排独立验收/)
+  assert.match(managerBlock, /未参与执行的独立子智能体/)
+  assert.match(managerBlock, /按事先约定的验收标准验收关键交付/)
+  assert.match(managerBlock, /只针对关键交付，不要求每个小改动都另派/)
+  assert.match(managerBlock, /独立验收不是重复核验/)
+  // 秘书人设
+  assert.match(secretaryPresetBlock, /一般任务默认采信经理及其执行子代理的自验/)
+  assert.match(secretaryPresetBlock, /也不为了再确认另派重复核验/)
+  assert.match(secretaryPresetBlock, /对重要任务、高风险或高难度任务，明确要求经理安排一名未参与执行的独立子代理，按事先约定的验收标准做独立验收/)
+  assert.match(secretaryPresetBlock, /不要求每个小改动都另派/)
+  // README
+  assert.match(readme, /一般任务默认采信子智能体自验/)
+  assert.match(readme, /重要任务独立验收/)
+  assert.match(readme, /未参与执行的独立子智能体/)
+  assert.match(readme, /不要求每个小改动都另派/)
+  assert.match(readme, /独立验收不同于“重复核验”/)
+})
+
+test('Timeline 取代 todo：经理/秘书预设不挂载 tool-todo，根维护共享树、worker 只向父级提交', () => {
+  assert.doesNotMatch(managerBlock, /- id: tool-todo\n/)
+  assert.doesNotMatch(secretaryPresetBlock, /- id: tool-todo\n/)
+  assert.doesNotMatch(patch, /@deepseek-ai\/dsh-tool-todo/)
+  assert.doesNotMatch(managerBlock, /用 todo 记录/)
+  assert.doesNotMatch(secretaryPresetBlock, /用 todo 记录/)
+  // 秘书（根）用 Timeline 维护共享树
+  assert.match(secretaryPresetBlock, /你是根 Agent，用 `timeline_tree` \/ `timeline_tasks` 维护共享计划树/)
+  assert.match(secretaryPresetBlock, /在里程碑、阻塞和完成时记录进展和阻塞/)
+  // 秘书链中的经理是 worker
+  assert.match(secretaryPresetBlock, /秘书链中的经理是 worker，不能直接修改共享树/)
+  assert.match(secretaryPresetBlock, /通过最终回执或消息交给你，由你维护共享树/)
+  assert.match(managerBlock, /当你是根 Agent（用户直接开启「经理模式」）时，由你负责用 timeline_tree \/ timeline_tasks 维护共享计划树/)
+  assert.match(managerBlock, /当你是秘书链中的经理子代理（worker）时，你不能直接修改共享树/)
+  assert.match(managerBlock, /通过最终回执或 send_message 向父级提交进展、建议新增或调整的节点、阻塞/)
+  // README
+  assert.match(readme, /规划与进度：Timeline，而不是 todo/)
+  assert.match(readme, /经理与秘书预设都不挂载 `tool-todo`/)
+  assert.match(readme, /Timeline 未启用时，经理\/秘书模式不提供 `todo_write` 规划工具/)
+  assert.match(readme, /需要它时改用 `standard` 预设，或在 DSH 中启用 Timeline/)
+  assert.match(readme, /秘书链中的经理子代理是 worker，不能直接修改共享树/)
+  assert.match(readme, /由父级维护共享树/)
+})
+
+test('README 说明 get_subagent_context 默认直属下级与可选 scope=tree', () => {
+  assert.match(readme, /默认只查看你的\*\*直属下级\*\*/)
+  assert.match(readme, /`scope=tree` 查看你名下的全部后代/)
+  assert.match(readme, /不含父级、兄弟或自己/)
+  assert.match(readme, /「直属下级」或「全树」/)
+  assert.match(readme, /不包含调用者的父级、兄弟或调用者自己/)
+  assert.match(readme, /范围仅限调用者名下/)
+})
+
+test('README 安装方式数量与版本示例不再漂移', () => {
+  assert.match(readme, /安装方式（四种任选其一）/)
+  assert.doesNotMatch(readme, /安装方式（三种任选其一）/)
+  assert.doesNotMatch(readme, /dsh-manager-preset@0\.2\.0/)
+  assert.doesNotMatch(readme, /暂时拉不到 0\.2\.0/)
+  assert.doesNotMatch(readme, /当前索引版本 `0\.2\.0`/)
+  assert.match(readme, new RegExp(`dsh-manager-preset@${summary.version.replace(/\./g, '\\.')}`))
 })
 
 test('组件显示元数据：名称不含高级模式，说明写高级模式，并同时提供中英文', () => {
@@ -387,7 +481,7 @@ test('README 说明组件默认开启、可独立启停、决策角色不出现�
   assert.match(readme, /两个组件共用同一图标/)
   assert.match(readme, /默认开启/)
   assert.match(readme, /只读/)
-  assert.match(readme, /0\.3\.1/)
+  assert.match(readme, new RegExp(summary.version.replace(/\./g, '\\.')))
   assert.doesNotMatch(readme, /发布待完成/)
   assert.match(readme, /重启 DSH/)
 })

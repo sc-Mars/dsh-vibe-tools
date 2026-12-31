@@ -1,5 +1,14 @@
 # CHANGELOG — dsh-manager-preset
 
+## 0.3.2 — 2026-12-31
+
+- 经理作为子代理时明确首要交付对象是父级 Agent：最终成果须通过最终回执或 send_message 完整、自包含地交给父级（结果、证据、遗留项与风险）；只有进度通知或“已收到”不算完成。
+- 重要任务、高风险或高难度任务必须安排未参与执行的独立子智能体按事先约定验收标准验收关键交付；一般任务仍默认采信执行子代理的自验，独立验收不是重复核验。
+- 经理/秘书预设不再挂载 tool-todo，规划以宿主 Timeline 为准：根 Agent 用 timeline_tree / timeline_tasks 维护共享计划树，worker 只通过最终回执或消息向父级提交进展、节点建议与阻塞；Timeline 未启用时不假设存在 todo_write。
+- get_subagent_context 新增 scope 参数：默认 direct 只列直属下级，scope=tree 可查看调用者名下全部后代；两种范围均不含父级、兄弟或调用者自己，输出抬头标注「直属下级」/「全树」。
+- 秘书模式根代理在子代理因权限问题无法完成某些工作时，可在自身现有工具与权限允许范围内、视实际情况决定是否自己代做，以保障用户体验为重要原则；不强行要求子代理越权，也不绕过工具权限或安全限制。
+- 文档修复与同步：README 更新 issue #4 四项行为、规划与进度改用 Timeline 的说明、上下文工具范围与秘书代做原则；记录 npm 0.2.x→0.3.x 更新后插件页标题可能回退为包名、需完全重启 DSH 刷新根 locale/icon exports 映射，并补充根 locale/icon 导出回归测试；修正固定版本示例与发布状态文案。
+
 ## 0.3.1 — 2026-12-31
 
 - 为 `package.json` 补充 `repository` 元数据（GitHub `sc-Mars/dsh-vibe-tools`，子目录 `dsh-manager-preset`），满足 npm Trusted Publishing 与 provenance 对发布仓库一致性的校验；功能与 0.3.0 相同。

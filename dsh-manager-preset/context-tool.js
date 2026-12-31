@@ -462,11 +462,22 @@ export function formatRow(row) {
   return parts.join('；')
 }
 
-export function renderRows(rows) {
-  if (rows.length === 0) return '暂无子代理。'
+export function renderRows(rows, scope = 'direct') {
+  const label = scope === 'tree' ? '全树' : '直属下级'
+  const rangeNote = scope === 'tree'
+    ? '范围：只列出你名下的全部后代，不含父级、兄弟或你自己。'
+    : '范围：只列出你的直属下级，不含父级、兄弟或你自己。'
+  if (rows.length === 0) {
+    return [
+      `子代理上下文（只读，${label}）：`,
+      scope === 'tree' ? '暂无后代子代理。' : '暂无直属下级。',
+      rangeNote,
+    ].join('\n')
+  }
   const lines = [
-    '子代理上下文（只读）：',
+    `子代理上下文（只读，${label}）：`,
     ...rows.map(formatRow),
+    rangeNote,
     '说明：使用率与预计压缩线由经理模式内置计算（实时会话优先取 tokenMeter 压力，其余按会话事件估算；压缩线按 DSH 0.4 默认的 0.9 比例与 32768 token 预留计算，不扣输出预留），随模型窗口和压缩配置变化，以实际触发为准。',
   ]
   return lines.join('\n')
@@ -476,26 +487,45 @@ export function apply(ctx) {
   ctx.tools.register({
     name: 'get_subagent_context',
     host: 'independent',
-    description: '只读查看你名下子代理的上下文使用率、累计上下文压缩次数、空闲时长和预计自动压缩线。数据由经理模式内置计算，不依赖其他上下文插件；不调用模型，也不修改会话。用于决定复用旧子代理还是换新。',
-    parameters: { type: 'object', properties: {} },
+    description: '只读查看你名下子代理的上下文使用率、累计上下文压缩次数、空闲时长和预计自动压缩线。默认只列你的直属下级（scope=direct）；传 scope=tree 可查看你名下的全部后代，便于根 Agent 排查整条分支。两种范围都不包含你的父级、兄弟或你自己，也不会越过你看到整棵树。数据由经理模式内置计算，不依赖其他上下文插件；不调用模型，也不修改会话。用于决定复用旧子代理还是换新。',
+    parameters: {
+      type: 'object',
+      properties: {
+        scope: {
+          type: 'string',
+          enum: ['direct', 'tree'],
+          default: 'direct',
+          description: 'direct（默认）：只返回你的直属下级（parentId 等于调用者）；tree：返回你名下的全部后代（任意深度），均不含父级、兄弟或调用者自己。',
+        },
+      },
+    },
     output: {
       schema: { type: 'string' },
       render: (_args, value) => [{ type: 'text', text: value }],
     },
     isConcurrencySafe: () => true,
-    async execute(_args, exec) {
+    async execute(args, exec) {
       const caller = exec.agent
       if (caller === undefined) {
         throw new Error('get_subagent_context 需要一个正在运行的经理 Agent')
       }
-      const root = ctx.subagents.rootOf(caller)
-      const descendants = await ctx.subagents.listDescendants(root.id, exec.signal)
-      const children = descendants.filter((entry) => entry?.kind === 'child')
+      const scope = args?.scope ?? 'direct'
+      if (scope !== 'direct' && scope !== 'tree') {
+        throw new Error(`get_subagent_context: 不支持的 scope ${JSON.stringify(scope)}（可选 direct 或 tree）`)
+      }
+      // Start from the caller itself, never from the tree root: direct children are
+      // the entries whose parent is the caller, and tree scope is every descendant
+      // of the caller. listDescendants(caller.id) excludes the caller, its parent,
+      // its siblings and everything above or beside it.
+      const descendants = await ctx.subagents.listDescendants(caller.id, exec.signal)
+      const children = descendants.filter((entry) =>
+        entry?.kind === 'child' && (scope === 'tree' || entry.parentId === caller.id),
+      )
       const rows = []
       for (const child of children) {
         rows.push(await measureChild(ctx, child, exec.signal))
       }
-      return renderRows(rows)
+      return renderRows(rows, scope)
     },
   })
 }
