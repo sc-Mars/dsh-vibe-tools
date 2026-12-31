@@ -149,8 +149,8 @@ node scripts/release/release.mjs verify --plugin dsh-cost-lens --version 0.6.3
 
 ## 最近更新
 
+- 2026-12-31：经理模式（dsh-manager-preset）：补充 npm 安装副本标题回退为包名的排查说明（0.2.x→0.3.x 新增根 locale/icon exports，运行中的 DSH 需重启刷新），并补充根元数据导出回归测试；本改动仅入 main，随下一个版本统一发布 npm。
 - 2026-12-31：经理模式 v0.3.1（dsh-manager-preset）已发布至 npm 并成为 `latest`，provenance 核验通过；`repository` 元数据补齐，GitHub 与 npm 双渠道发布完成。
 - 2026-12-31：经理模式 v0.3.1（dsh-manager-preset）推送 GitHub 并收录插件索引（npm 发布待完成）：补齐 `repository` 元数据以满足 npm Trusted Publishing 来源校验，功能与 v0.3.0 相同。
 - 2026-12-31：经理模式 v0.3.0（dsh-manager-preset）推送 GitHub 并收录插件索引（npm 发布待完成）：新增可独立启停的高级模式「秘书模式」；修复发布门禁，tag 发布时从 main 读取 index 登记，npm 仍发布 tag 对应内容。
 - 2026-12-27：新增发布命令包 `scripts/release/release.mjs`（preflight / prepare / commit / verify，默认 dry-run）与 `.github/workflows/publish.yml`（tag / 手动触发，OIDC Trusted Publishing 发布 npm，幂等跳过、不做 GitHub Release）。
-- 2026-12-26：安装方式收敛为三种：方式一 agent 代装；方式二「手动安装」合并 npm 包名与 GitHub 地址两种粘贴内容；方式三改为「一键订阅本库所有插件」（先开启 DSH 内置「自定义插件索引」，再添加本库索引源并手动挑选安装插件）。

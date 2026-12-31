@@ -8,6 +8,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { apply, ensureSubagentDepth, inject, name } from '../secretary-preset/index.js'
 import { inject as managerInject, name as managerName } from '../manager-preset/index.js'
@@ -365,6 +366,19 @@ test('包元数据声明来源 GitHub 仓库与插件子目录，满足 npm Trus
   assert.equal(summary.repository?.directory, 'dsh-manager-preset')
 })
 
+test('包根 locale 与 icon 通过 exports 暴露，npm 安装副本可解析到中文标题「经理模式」', () => {
+  assert.equal(summary.exports['./locale/*.json'], './locale/*.json')
+  assert.equal(summary.exports['./icon'], './icon.svg')
+  assert.ok(summary.files.includes('icon.svg'))
+  assert.equal(readLocale('locale/en.json').meta.title, 'Manager preset')
+  assert.equal(readLocale('locale/zh.json').meta.title, '经理模式')
+  assert.match(readLocale('locale/zh.json').meta.description, /高级模式「秘书模式」/)
+  const require = createRequire(import.meta.url)
+  assert.equal(require.resolve('dsh-manager-preset/locale/en.json'), path.join(pluginDir, 'locale', 'en.json'))
+  assert.equal(require.resolve('dsh-manager-preset/locale/zh.json'), path.join(pluginDir, 'locale', 'zh.json'))
+  assert.equal(require.resolve('dsh-manager-preset/icon'), path.join(pluginDir, 'icon.svg'))
+})
+
 test('README 说明组件默认开启、可独立启停、决策角色不出现在模式选择器', () => {
   assert.doesNotMatch(readme, /秘书模式（高级模式）/)
   assert.match(readme, /模式选择器里选「\*\*秘书模式\*\*」/)
@@ -374,4 +388,6 @@ test('README 说明组件默认开启、可独立启停、决策角色不出现�
   assert.match(readme, /默认开启/)
   assert.match(readme, /只读/)
   assert.match(readme, /0\.3\.1/)
+  assert.doesNotMatch(readme, /发布待完成/)
+  assert.match(readme, /重启 DSH/)
 })
