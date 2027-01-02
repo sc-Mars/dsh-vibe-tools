@@ -319,21 +319,25 @@ test('人设文案把实质取舍交给决策子代理，并规定异步委派�
   assert.match(decisionBlock, /不要在输出中假装已经执行/)
 })
 
-test('wait_agent 条件式：根 Agent 禁用异步外等，子代理（worker）按官方指引等待', () => {
-  // 经理 persona
-  assert.match(managerBlock, /## 委派后的等待规则：根 Agent 异步，子代理（worker）用 wait_agent 等待/)
-  assert.match(managerBlock, /先判断身份：只有当用户直接开启「经理模式」、你是本次会话的根 Agent 时，按下面的“根 Agent 异步委派”规则/)
+test('wait_agent 条件式：根 Agent 禁用异步外等，worker 只等自己的子代理', () => {
+  // 经理 persona：根 Agent 异步规则保持原样
+  assert.match(managerBlock, /## 委派后的等待规则：根 Agent 异步，worker 只等自己的子代理/)
   assert.match(managerBlock, /根 Agent（异步委派）：.*不要调用 wait_agent/)
-  assert.match(managerBlock, /子代理（worker）等待：.*按 DSH 官方指引使用 wait_agent 等待子代理的完成通知或回执/)
+  // 经理 persona：worker 只等自己的子代理，没有自己的子代理或需要上级决定时交回并结束回合
+  assert.match(managerBlock, /子代理（worker）等待：wait_agent 只用于等你派出的子代理。/)
   assert.match(managerBlock, /等待时用 wait_agent，不要用轮询、反复查询状态或睡眠等待/)
-  assert.match(managerBlock, /wait_agent 返回 timedOut:true 只表示超时、没有新输入，不代表子代理失败/)
-  assert.match(managerBlock, /作为子代理（worker），按「委派后的等待规则」用 wait_agent 等待你自己的子代理完成通知或回执后再验收汇总，不要提前结束回合/)
-  // 秘书 persona
+  assert.match(managerBlock, /wait_agent 返回 timedOut:true 只表示超时、没有新输入，不代表子代理失败：收到它完成的通知或回执后，再继续审阅、验收和汇总。/)
+  assert.match(managerBlock, /没有自己的子代理在运行，或需要上级决定时，把问题、已查事实和结果交回上级并结束本回合即可，新消息会开启新回合。/)
+  assert.match(managerBlock, /多个独立子任务可以在同一轮一起派出；根 Agent 全部派完后立刻按上面规则回复并结束本轮，子代理（worker）派完后按上述规则用 wait_agent 等待自己的子代理。/)
+  assert.match(managerBlock, /作为子代理（worker），按「委派后的等待规则」用 wait_agent 等待你自己的子代理完成通知或回执后再验收汇总。/)
+  // 秘书 persona：根 Agent 异步规则保持原样
   assert.match(secretaryPresetBlock, /等待规则按身份区分：你是秘书模式根 Agent 时按异步方式委派/)
-  assert.match(secretaryPresetBlock, /若你作为上级委派的子代理（worker），则按 DSH 官方指引使用 wait_agent 等待子代理的完成通知或回执后再审阅、验收和汇总交付，不要提前结束回合/)
-  assert.match(secretaryPresetBlock, /等待时用 wait_agent，不要用轮询、反复查询或睡眠等待/)
-  assert.match(secretaryPresetBlock, /wait_agent 返回 timedOut:true 只表示暂时没有新输入、不代表子代理失败/)
-  assert.match(secretaryPresetBlock, /你是子代理（worker）时用 wait_agent 等待决策子代理回执后再继续，不要提前结束回合/)
+  assert.match(secretaryPresetBlock, /不要调用 wait_agent，也不要用轮询、定时等待、反复查询状态等方式等子代理，完成通知会自动开启新回合/)
+  // 秘书 persona：worker 只等自己的子代理
+  assert.match(secretaryPresetBlock, /若你作为上级委派的子代理（worker），则用 wait_agent 只等待你自己派出的子代理的完成通知或回执后再审阅、验收和汇总交付/)
+  assert.match(secretaryPresetBlock, /等待时用 wait_agent，不要用轮询、反复查询或睡眠等待；wait_agent 返回 timedOut:true 只表示暂时没有新输入、不代表子代理失败/)
+  assert.match(secretaryPresetBlock, /需要上级决定或没有自己的子代理在运行时，把问题、已查事实和结果交回上级并结束本回合即可。/)
+  assert.match(secretaryPresetBlock, /你是子代理（worker）时用 wait_agent 等待决策子代理回执后再继续。/)
   // 旧的“根/子代理一律不要 wait_agent”口径不得残留
   assert.doesNotMatch(managerBlock, /不要调用 wait_agent，也不要用轮询、定时等待或其他方式等待、反复查询子智能体是否完成。即使系统工具描述提到 wait_agent，也以本规则为准/)
   assert.doesNotMatch(secretaryPresetBlock, /- 异步委派：subagent 启动成功后立刻用一条简短文字回复用户“已安排\/已委派了什么”，然后结束本轮；不要调用 wait_agent/)
@@ -341,8 +345,22 @@ test('wait_agent 条件式：根 Agent 禁用异步外等，子代理（worker�
   assert.doesNotMatch(readme, /秘书派完子代理后立即简短回复并结束本轮，不调用 `wait_agent`；完成通知会开启新回合/)
   // README 同步
   assert.match(readme, /根 Agent 派完子任务后立刻简短回复并结束本轮，不调用 `wait_agent`、不轮询或定时等待/)
-  assert.match(readme, /作为上级委派的子代理（worker）时，按 DSH 官方指引使用 `wait_agent` 等待子代理完成通知\/回执后再汇总交付/)
+  assert.match(readme, /作为上级委派的子代理（worker）时，`wait_agent` 只用于等待你自己派出的子代理/)
   assert.match(readme, /等待时用 `wait_agent`，不要轮询、反复查询状态或睡眠等待/)
+  assert.match(readme, /`wait_agent` 返回 `timedOut:true` 只表示暂时没有新输入，不代表子代理失败/)
+  assert.match(readme, /没有自己的子代理在运行或需要上级决定时，把问题、已查事实和结果交回上级并结束本回合即可/)
+})
+
+test('wait_agent 旧威胁式措辞已移除：经理/秘书块与插件 README 不再命中旧触发词', () => {
+  // 只扫描当前预设与插件 README；CHANGELOG 历史段保留旧表述，不在扫描范围内。
+  const legacyTriggers = /不要提前结束回合|必须在本回合内|否则回合结束|可能收不到结果|不要猜测结果或提前收尾|按 DSH 官方指引/
+  for (const [label, text] of [['经理块', managerBlock], ['秘书块', secretaryPresetBlock], ['插件 README', readme]]) {
+    assert.doesNotMatch(text, legacyTriggers, `${label} 不应再出现旧威胁式措辞`)
+  }
+  // 已删除的身份分流前言与旧“继续等待”措辞不得回归
+  assert.doesNotMatch(managerBlock, /先判断身份：只有当用户直接开启「经理模式」/)
+  assert.doesNotMatch(managerBlock, /再用 wait_agent 等待到位/)
+  assert.doesNotMatch(secretaryPresetBlock, /子代理仍在运行时继续等待/)
 })
 
 test('决策经理：显示名为「决策经理」，交付对象是上级 Agent，回执完整自包含', () => {
